@@ -1,0 +1,41 @@
+id: auth-login-defs-pass-min-days
+info:
+  name: Password minimum days between changes is at least 1
+  author: hardn
+  description: >
+    Setting PASS_MIN_DAYS to at least 1 prevents users from rapidly rotating
+    passwords back to a previous password to bypass password history rules.
+  severity: low
+  remediation: >
+    Set PASS_MIN_DAYS to 1 (or 7) in /etc/login.defs and apply to existing
+    users with 'chage --mindays 1 <user>'.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.4.1.2"
+  classification:
+    cis: ["5.4.1.2"]
+  tags: [auth, passwords, cis, linux]
+
+detect:
+  type: config-value
+  path: /etc/login.defs
+  key: PASS_MIN_DAYS
+  op: ge
+  desired: "1"
+  if_missing: skip
+  if_unset: fail
+  pass_message: "PASS_MIN_DAYS is >= 1 in /etc/login.defs"
+  fail_message: "PASS_MIN_DAYS is 0 or unset in /etc/login.defs"
+
+examples:
+  - name: minimum 1 day
+    expect: pass
+    content: "PASS_MIN_DAYS\t1\n"
+  - name: stricter 7 days
+    expect: pass
+    content: "PASS_MIN_DAYS 7 # weekly\n"
+  - name: zero allows instant password reuse
+    expect: fail
+    content: "PASS_MIN_DAYS 0\n"
+  - name: empty file fails
+    expect: fail
+    content: ""

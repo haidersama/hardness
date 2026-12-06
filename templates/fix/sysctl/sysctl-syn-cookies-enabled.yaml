@@ -1,0 +1,34 @@
+id: sysctl-syn-cookies-enabled
+info:
+  name: TCP SYN cookies enabled
+  author: hardn
+  description: >
+    SYN cookies let the kernel keep accepting legitimate connections
+    under a SYN flood instead of exhausting its half-open connection
+    queue. Cheap protection against a common, simple DoS technique.
+  severity: low
+  remediation: >
+    Set net.ipv4.tcp_syncookies = 1 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 3.3.9"
+  classification:
+    cis: ["3.3.9"]
+  tags: [sysctl, network, cis, linux]
+
+detect:
+  type: sysctl
+  key: net.ipv4.tcp_syncookies
+  desired: "1"
+  if_missing: skip
+  pass_message: "TCP SYN cookies are enabled"
+  fail_message: "TCP SYN cookies are disabled"
+
+fix:
+  type: sysctl
+  key: net.ipv4.tcp_syncookies
+  desired: "1"
+
+rollback:
+  type: sysctl
+  key: net.ipv4.tcp_syncookies
+  desired: "1"

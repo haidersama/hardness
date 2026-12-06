@@ -1,0 +1,33 @@
+id: sysctl-suid-dumpable-disabled
+info:
+  name: Core dumps disabled for SUID/privileged programs
+  author: hardn
+  description: >
+    Setting fs.suid_dumpable = 0 ensures setuid binaries do not write core
+    dumps containing privileged memory contents to disk.
+  severity: medium
+  remediation: >
+    Set fs.suid_dumpable = 0 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 1.5.1"
+  classification:
+    cis: ["1.5.1"]
+  tags: [sysctl, kernel, cis, linux]
+
+detect:
+  type: sysctl
+  key: fs.suid_dumpable
+  desired: "0"
+  if_missing: skip
+  pass_message: "SUID core dumps are disabled"
+  fail_message: "SUID core dumps are enabled (fs.suid_dumpable != 0)"
+
+fix:
+  type: sysctl
+  key: fs.suid_dumpable
+  desired: "0"
+
+rollback:
+  type: sysctl
+  key: fs.suid_dumpable
+  desired: "0"

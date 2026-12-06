@@ -1,0 +1,34 @@
+id: sysctl-dmesg-restrict
+info:
+  name: Unprivileged dmesg kernel log access restricted
+  author: hardn
+  description: >
+    Restricting dmesg prevents unprivileged local users from reading
+    kernel ring-buffer messages that may expose memory addresses or hardware
+    state useful for local privilege escalation.
+  severity: low
+  remediation: >
+    Set kernel.dmesg_restrict = 1 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "Linux Kernel Self Protection Project — Sysctl"
+  classification:
+    cwe: ["CWE-200"]
+  tags: [sysctl, kernel, linux]
+
+detect:
+  type: sysctl
+  key: kernel.dmesg_restrict
+  desired: "1"
+  if_missing: skip
+  pass_message: "unprivileged dmesg access is restricted"
+  fail_message: "unprivileged users can read kernel dmesg logs"
+
+fix:
+  type: sysctl
+  key: kernel.dmesg_restrict
+  desired: "1"
+
+rollback:
+  type: sysctl
+  key: kernel.dmesg_restrict
+  desired: "1"

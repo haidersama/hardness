@@ -1,0 +1,37 @@
+id: ssh-allow-tcp-forwarding-disabled
+info:
+  name: SSH TCP forwarding disabled (audit-only)
+  author: hardn
+  description: >
+    Checks whether AllowTcpForwarding is set to "no". Disabled TCP
+    forwarding prevents SSH tunnels from bypassing firewall boundaries,
+    though many admin workflows and IDEs rely on SSH port forwarding —
+    so this check is kept audit-only for human review.
+  severity: low
+  remediation: >
+    If SSH tunneling and Remote IDE sessions are not needed on this host,
+    set 'AllowTcpForwarding no' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.2.17"
+  classification:
+    cis: ["5.2.17"]
+  tags: [ssh, network, cis, linux]
+
+detect:
+  type: ssh-directive
+  key: AllowTcpForwarding
+  desired: "no"
+  pass_message: "SSH AllowTcpForwarding is disabled"
+  fail_message: "SSH AllowTcpForwarding is enabled (allows port forwarding)"
+
+examples:
+  - name: explicitly disabled
+    expect: pass
+    content: "AllowTcpForwarding no\n"
+  - name: default yes fails
+    expect: fail
+    content: "Port 22\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

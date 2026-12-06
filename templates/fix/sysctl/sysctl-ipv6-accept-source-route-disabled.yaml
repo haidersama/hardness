@@ -1,0 +1,41 @@
+id: sysctl-ipv6-accept-source-route-disabled
+info:
+  name: Source routed IPv6 packets not accepted
+  author: hardn
+  description: >
+    Source routing lets a sender dictate the path IPv6 packets take through
+    the network, bypassing routing controls. Enforces 0 on both all and
+    default interfaces.
+  severity: medium
+  remediation: >
+    Set net.ipv6.conf.all.accept_source_route = 0 and
+    net.ipv6.conf.default.accept_source_route = 0 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 3.3.1"
+  classification:
+    cis: ["3.3.1"]
+  tags: [sysctl, network, ipv6, cis, linux]
+
+detect:
+  type: sysctl
+  keys:
+    - net.ipv6.conf.all.accept_source_route
+    - net.ipv6.conf.default.accept_source_route
+  desired: "0"
+  if_missing: skip
+  pass_message: "IPv6 source-routed packet acceptance is disabled (all + default)"
+  fail_message: "IPv6 source-routed packet acceptance is enabled"
+
+fix:
+  type: sysctl
+  keys:
+    - net.ipv6.conf.all.accept_source_route
+    - net.ipv6.conf.default.accept_source_route
+  desired: "0"
+
+rollback:
+  type: sysctl
+  keys:
+    - net.ipv6.conf.all.accept_source_route
+    - net.ipv6.conf.default.accept_source_route
+  desired: "0"

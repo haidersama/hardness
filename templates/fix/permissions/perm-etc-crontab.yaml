@@ -1,0 +1,37 @@
+id: perm-etc-crontab
+info:
+  name: /etc/crontab permissions
+  author: hardn
+  description: >
+    /etc/crontab defines system-wide scheduled jobs run as root. Restricting
+    access to root:root (0600 or stricter) prevents local users from reading
+    or tampering with scheduled tasks.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0600 or stricter on /etc/crontab.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.1.2"
+  classification:
+    cis: ["5.1.2"]
+  tags: [permissions, cron, cis, linux]
+
+detect:
+  type: file-permission
+  path: /etc/crontab
+  max_mode: "0600"
+  owner: root
+  group: root
+  if_missing: skip
+  pass_message: "/etc/crontab permissions are 0600 or stricter"
+  fail_message: "/etc/crontab permissions are looser than 0600 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: /etc/crontab
+  max_mode: "0600"
+  owner: root
+  group: root
+
+rollback:
+  type: file-permission
+  path: /etc/crontab

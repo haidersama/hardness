@@ -1,0 +1,42 @@
+id: auth-login-defs-umask
+info:
+  name: Default user umask in /etc/login.defs covers 027
+  author: hardn
+  description: >
+    A restrictive default UMASK (027, 0027, 037, or 077) prevents newly
+    created user files and directories from being world-readable or
+    group-writable by arbitrary local users.
+  severity: low
+  remediation: >
+    Set 'UMASK 027' (or '077') in /etc/login.defs after verifying service
+    accounts and shared workflows do not rely on 022.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.4.4"
+  classification:
+    cis: ["5.4.4"]
+  tags: [auth, permissions, cis, linux]
+
+detect:
+  type: config-value
+  path: /etc/login.defs
+  key: UMASK
+  op: mask_covers
+  desired: "027"
+  if_missing: skip
+  if_unset: fail
+  pass_message: "UMASK covers 027 in /etc/login.defs"
+  fail_message: "UMASK in /etc/login.defs is looser than 027 or unset"
+
+examples:
+  - name: leading zero 0027 passes
+    expect: pass
+    content: "UMASK\t0027\n"
+  - name: stricter 077 passes
+    expect: pass
+    content: "UMASK 077\n"
+  - name: default 022 fails
+    expect: fail
+    content: "UMASK 022\n"
+  - name: commented out fails
+    expect: fail
+    content: "# UMASK 027\n"

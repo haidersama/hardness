@@ -1,0 +1,44 @@
+id: sysctl-rp-filter-enabled
+info:
+  name: Reverse path filtering enabled
+  author: hardn
+  description: >
+    Strict reverse path filtering drops incoming packets whose source
+    address is not reachable via the interface on which they arrived,
+    mitigating IP spoofing attacks. Marked high-risk because strict mode
+    (1) can drop legitimate traffic on hosts with asymmetric routing.
+  severity: medium
+  remediation: >
+    Set net.ipv4.conf.all.rp_filter = 1 and net.ipv4.conf.default.rp_filter = 1
+    unless this host uses asymmetric multi-homed routing.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 3.3.7"
+  classification:
+    cis: ["3.3.7"]
+  tags: [sysctl, network, cis, linux, high-risk]
+
+detect:
+  type: sysctl
+  keys:
+    - net.ipv4.conf.all.rp_filter
+    - net.ipv4.conf.default.rp_filter
+  desired: "1"
+  if_missing: skip
+  pass_message: "reverse path filtering is enabled (all + default)"
+  fail_message: "reverse path filtering is disabled or loose"
+
+fix:
+  type: sysctl
+  keys:
+    - net.ipv4.conf.all.rp_filter
+    - net.ipv4.conf.default.rp_filter
+  desired: "1"
+
+rollback:
+  type: sysctl
+  keys:
+    - net.ipv4.conf.all.rp_filter
+    - net.ipv4.conf.default.rp_filter
+  desired: "1"
+
+post_fix_note: "If this host uses asymmetric multi-homed routing, strict rp_filter=1 can drop valid packets — verify connectivity or roll back."

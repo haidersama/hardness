@@ -1,0 +1,49 @@
+id: auth-login-defs-pass-max-days
+info:
+  name: Password maximum age is between 1 and 365 days
+  author: hardn
+  description: >
+    Checks /etc/login.defs to ensure PASS_MAX_DAYS is set between 1 and 365
+    days so local account passwords expire periodically instead of remaining
+    valid indefinitely (many distros default to 99999, and 0 disables aging).
+  severity: medium
+  remediation: >
+    Set PASS_MAX_DAYS to 365 (or 90) in /etc/login.defs and update existing
+    accounts with 'chage --maxdays 365 <user>'.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.4.1.1"
+  classification:
+    cis: ["5.4.1.1"]
+  tags: [auth, passwords, cis, linux]
+
+detect:
+  type: config-value
+  path: /etc/login.defs
+  key: PASS_MAX_DAYS
+  op: between
+  desired: "1..365"
+  if_missing: skip
+  if_unset: fail
+  pass_message: "PASS_MAX_DAYS is between 1 and 365 days in /etc/login.defs"
+  fail_message: "PASS_MAX_DAYS is missing, 0, or > 365 days in /etc/login.defs"
+
+examples:
+  - name: stricter 90 days with tab and comment
+    expect: pass
+    content: "PASS_MAX_DAYS\t90 # 90 days\r\n"
+  - name: exact upper bound 365
+    expect: pass
+    content: "PASS_MAX_DAYS   365\n"
+  - name: default 99999 fails
+    expect: fail
+    content: "PASS_MAX_DAYS 99999\n"
+  - name: zero value fails
+    expect: fail
+    content: "PASS_MAX_DAYS 0\n"
+  - name: commented out or empty file fails
+    expect: fail
+    content: "# PASS_MAX_DAYS 90\n"
+  - name: missing login.defs skips
+    expect: skip
+    missing: true
+    content: ""

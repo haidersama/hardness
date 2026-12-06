@@ -1,0 +1,36 @@
+// Package paths resolves where hardn stores its state: fix run manifests
+// (needed for rollback) and logs. It prefers system locations when run as
+// root, and falls back to a per-user directory otherwise, so the tool is
+// usable in `--dry-run`/audit-only mode without root at all.
+package paths
+
+import (
+	"os"
+	"path/filepath"
+)
+
+// DataDir returns the base directory hardn stores run manifests under.
+// Resolution order: explicit override, then /var/lib/hardn if running as
+// root, then $HOME/.local/share/hardn.
+func DataDir(override string) string {
+	if override != "" {
+		return override
+	}
+	if os.Geteuid() == 0 {
+		return "/var/lib/hardn"
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		home = "."
+	}
+	return filepath.Join(home, ".local", "share", "hardn")
+}
+
+// RunsDir is where per-run backup manifests live, one subdirectory per run.
+func RunsDir(dataDir string) string {
+	return filepath.Join(dataDir, "runs")
+}
+
+func EnsureDir(dir string) error {
+	return os.MkdirAll(dir, 0700)
+}

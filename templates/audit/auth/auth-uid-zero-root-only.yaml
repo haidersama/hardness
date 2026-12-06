@@ -1,0 +1,42 @@
+id: auth-uid-zero-root-only
+info:
+  name: Only root account has UID 0
+  author: hardn
+  description: >
+    Any account with UID 0 has full superuser privileges regardless of its
+    username. An attacker or backdoor adding a second UID 0 user (e.g. 'toor')
+    gains root access even when root login is audited separately.
+  severity: critical
+  remediation: >
+    Inspect non-root UID 0 accounts in /etc/passwd and either remove them or
+    assign them a non-zero UID with 'usermod -u <new_uid> <user>'.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 6.2.5"
+  classification:
+    cis: ["6.2.5"]
+  tags: [auth, accounts, cis, linux]
+
+detect:
+  type: passwd-check
+  path: /etc/passwd
+  check: uid0_only_root
+  pass_message: "only root has UID 0 in /etc/passwd"
+  fail_message: "non-root account with UID 0 found in /etc/passwd"
+
+examples:
+  - name: only root has uid 0 plus gid-0 non-root users
+    expect: pass
+    content: |
+      root:x:0:0:root:/root:/bin/bash
+      daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+      r:x:1:0::/:/bin/sh
+      ro:x:5:0::/:/bin/sh
+      +::::::
+  - name: duplicate uid 0 backdoor account
+    expect: fail
+    content: |
+      root:x:0:0:root:/root:/bin/bash
+      toor:x:0:0::/root:/bin/bash
+  - name: leading-zero uid 00 account
+    expect: fail
+    content: "root:x:0:0:root:/root:/bin/bash\r\nadm:x:00:4:adm:/var/adm:/sbin/nologin\r\n"

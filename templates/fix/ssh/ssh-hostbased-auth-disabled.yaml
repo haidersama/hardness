@@ -1,0 +1,46 @@
+id: ssh-hostbased-auth-disabled
+info:
+  name: SSH host-based authentication disabled
+  author: hardn
+  description: >
+    Disables host-based authentication (.rhosts / /etc/hosts.equiv trust)
+    over SSH so client host identity alone cannot grant login access.
+  severity: medium
+  remediation: >
+    Set 'HostbasedAuthentication no' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.2.9"
+  classification:
+    cis: ["5.2.9"]
+  tags: [ssh, auth, cis, linux]
+
+detect:
+  type: ssh-directive
+  key: HostbasedAuthentication
+  desired: "no"
+  pass_message: "SSH HostbasedAuthentication is disabled"
+  fail_message: "SSH HostbasedAuthentication is enabled"
+
+fix:
+  type: ssh-directive
+  key: HostbasedAuthentication
+  desired: "no"
+
+rollback:
+  type: ssh-directive
+  key: HostbasedAuthentication
+  desired: "no"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect."
+
+examples:
+  - name: unset uses OpenSSH default no
+    expect: pass
+    content: "Port 22\n"
+  - name: explicitly enabled fails
+    expect: fail
+    content: "HostbasedAuthentication yes\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

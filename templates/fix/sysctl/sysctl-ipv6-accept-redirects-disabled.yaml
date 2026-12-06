@@ -1,0 +1,41 @@
+id: sysctl-ipv6-accept-redirects-disabled
+info:
+  name: IPv6 ICMP redirects not accepted
+  author: hardn
+  description: >
+    IPv6 ICMP redirect messages can be abused on local networks to alter
+    routing tables and intercept traffic. Enforces 0 on both all and default
+    interfaces.
+  severity: medium
+  remediation: >
+    Set net.ipv6.conf.all.accept_redirects = 0 and
+    net.ipv6.conf.default.accept_redirects = 0 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 3.3.2"
+  classification:
+    cis: ["3.3.2"]
+  tags: [sysctl, network, ipv6, cis, linux]
+
+detect:
+  type: sysctl
+  keys:
+    - net.ipv6.conf.all.accept_redirects
+    - net.ipv6.conf.default.accept_redirects
+  desired: "0"
+  if_missing: skip
+  pass_message: "IPv6 ICMP redirect acceptance is disabled (all + default)"
+  fail_message: "IPv6 ICMP redirect acceptance is enabled on one or more interfaces"
+
+fix:
+  type: sysctl
+  keys:
+    - net.ipv6.conf.all.accept_redirects
+    - net.ipv6.conf.default.accept_redirects
+  desired: "0"
+
+rollback:
+  type: sysctl
+  keys:
+    - net.ipv6.conf.all.accept_redirects
+    - net.ipv6.conf.default.accept_redirects
+  desired: "0"

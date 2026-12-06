@@ -1,0 +1,34 @@
+id: sysctl-protected-hardlinks
+info:
+  name: Kernel hardlink protection enabled
+  author: hardn
+  description: >
+    fs.protected_hardlinks = 1 prevents unprivileged users from creating
+    hardlinks to files they do not own or cannot read/write, blocking
+    classic /tmp hardlink privilege-escalation flaws.
+  severity: medium
+  remediation: >
+    Set fs.protected_hardlinks = 1 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "Linux Kernel Self Protection Project — Sysctl"
+  classification:
+    cwe: ["CWE-59"]
+  tags: [sysctl, kernel, linux]
+
+detect:
+  type: sysctl
+  key: fs.protected_hardlinks
+  desired: "1"
+  if_missing: skip
+  pass_message: "kernel hardlink protection is enabled"
+  fail_message: "kernel hardlink protection is disabled"
+
+fix:
+  type: sysctl
+  key: fs.protected_hardlinks
+  desired: "1"
+
+rollback:
+  type: sysctl
+  key: fs.protected_hardlinks
+  desired: "1"

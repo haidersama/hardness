@@ -1,0 +1,47 @@
+id: ssh-root-login-disabled
+info:
+  name: SSH root login disabled
+  author: hardn
+  description: >
+    Disallows logging in directly as root over SSH. Forces privileged
+    access through a normal user account plus sudo, which gives you an
+    audit trail (who ran what) instead of a shared root session.
+  severity: high
+  remediation: >
+    Set 'PermitRootLogin no' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.2.10"
+  classification:
+    cis: ["5.2.10"]
+  tags: [ssh, cis, linux]
+
+detect:
+  type: ssh-directive
+  key: PermitRootLogin
+  desired: "no"
+  pass_message: "SSH PermitRootLogin is disabled"
+  fail_message: "SSH PermitRootLogin allows direct root login"
+
+fix:
+  type: ssh-directive
+  key: PermitRootLogin
+  desired: "no"
+
+rollback:
+  type: ssh-directive
+  key: PermitRootLogin
+  desired: "no"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect. Test a new connection in a second terminal before closing your current session."
+
+examples:
+  - name: explicitly disabled
+    expect: pass
+    content: "PermitRootLogin no\n"
+  - name: match block does not satisfy global scope
+    expect: fail
+    content: "Match User deploy\n    PermitRootLogin no\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

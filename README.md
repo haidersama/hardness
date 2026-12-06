@@ -1,1 +1,300 @@
-# hardn
+# `hardn`
+
+> **Template-driven Linux server hardening — audit, fix, and roll back with one static binary.**
+
+`hardn` checks Linux hosts against reviewable, Nuclei-style YAML templates (`templates/audit/` + `templates/fix/`), applies surgical fixes **without running arbitrary shell commands**, verifies compliance immediately after every change, and records atomic rollback snapshots so any fix can be undone cleanly.
+
+---
+
+## Why `hardn`?
+
+| Approach | Finds gaps | Fixes gaps | Safe rollback | Zero runtime deps |
+|---|---|---|---|---|
+| **Audit scanners** (e.g. Lynis) | ✅ | ❌ | ❌ | Sometimes |
+| **Config management** (e.g. Ansible) | ✅ | ✅ | Manual | ❌ (Python + SSH + playbooks) |
+| **Ad-hoc hardening bash scripts** | Fragile | Destructive | ❌ | ✅ |
+| **`hardn`** | ✅ | ✅ | ✅ Automatic & manual | ✅ Single Go binary (`vendor/` included) |
+
+### What makes `hardn` safe to run on real servers
+1. **No arbitrary shell execution.** Templates can only invoke 7 narrow, typed Go actions (`file-grep`, `config-value`, `passwd-check`, `file-set-line`, `ssh-directive`, `file-permission`, `sysctl`). The only external binary ever called is fixed-argument `sshd -t -f` config validation (never via a shell).
+2. **Every fix requires a rollback.** Enforced at template load time and by `hardn lint --strict`—a template with `fix` and no matching `rollback` fails to load.
+3. **Never weakens an already-stricter configuration.**
+   - `ssh-directive` supports `op: le | ge | between | in` (so `MaxAuthTries 3` stays `3`, never downgraded to `4`).
+   - `file-permission` supports 12-bit POSIX `max_mode` (`07777` including SUID/SGID/sticky) and principal lists like `group: [shadow, root]` (so RHEL `/etc/shadow` at `0000 root:root` stays `0000`, never loosened to `0640`).
+   - `config-value` supports `mask_covers` (so `UMASK 077` or `0027` passes `027`) and `sysctl` supports `op: ge` (so `kernel.kptr_restrict = 2` is not downgraded to `1`).
+4. **Never deletes config lines & handles real `sshd` semantics.** `sshconf` parses `Include` globs, honors first-obtained-value-wins, excludes `Match` blocks from global scope, falls back to OpenSSH defaults, inserts new directives **before** the first `Match` block, comments out conflicts instead of deleting them, and validates with `sshd -t -f` before keeping the edit.
+5. **Post-fix verification & auto-revert.** After every applied fix, `hardn fix` re-runs `detect`. If the check does not report `PASS`, it automatically rolls back and marks the manifest entry `reverted: true`.
+6. **Atomic writes & tamper-protected rollback.** Writes use temp file + `fsync` + `rename`, backups store SHA-256 hashes (`AfterSHA`) and post-fix permission state, and `rollback` refuses to clobber files edited manually afterward unless `--force` is passed.
+7. **Not-applicable checks report `SKIP`, not `ERROR`.** Services or files absent on minimal hosts (`sshd`, `cron`, `gshadow`, IPv6 sysctls) report `SKIP` and never break CI exit codes.
+
+---
+
+## Quick Start
+
+### Build from source (offline-ready)
+
+Requires **Go 1.22+**. Its only external dependency (`gopkg.in/yaml.v3`) is vendored in [vendor/](vendor/), so builds require zero network access:
+
+```bash
+git clone <your-repo-url> hardn
+cd hardn
+go build -mod=vendor -o hardn .
+```
+
+### Run an audit (read-only)
+
+```bash
+./hardn audit                               # human table across all 46 built-in templates
+./hardn audit --verbose                     # include technical detail under each check
+./hardn audit -tags ssh -jsonl              # Nuclei-style JSONL output for SSH checks
+./hardn audit -s critical,high              # only critical and high findings
+./hardn audit -t ./templates/audit          # only read-only audit templates
+```
+
+Example output:
+
+```text
+PASS   auth-uid-zero-root-only              audit  critical only root has UID 0 in /etc/passwd
+PASS   perm-etc-shadow                      fix    critical /etc/shadow permissions are 0640 or stricter
+FAIL   ssh-root-login-disabled              fix    high     SSH PermitRootLogin allows direct root login
+       -> Set 'PermitRootLogin no' in /etc/ssh/sshd_config and reload sshd.
+SKIP   perm-etc-crontab                     fix    medium   /etc/crontab does not exist
+
+Summary: 2 passed, 1 failed, 1 skipped, 0 errored (of 4 checks)
+```
+
+> `hardn audit` (human, `--json`, and `--jsonl`) exits `0` when all checks `PASS` or `SKIP`, and exits `1` if any check reports `FAIL` or `ERROR`—ready to use as a CI gate.
+
+### Preview and apply fixes safely
+
+```bash
+sudo ./hardn fix --all -etags high-risk --dry-run   # preview changes without touching disk
+sudo ./hardn fix --id ssh-root-login-disabled       # interactive [y/N] prompt before applying
+sudo ./hardn fix --all -etags high-risk --yes       # apply non-high-risk fixes automatically
+```
+
+### Roll back any run
+
+```bash
+sudo ./hardn rollback --last                        # undo the most recent fix run
+sudo ./hardn rollback --run 20261206-153052.120-a1b2
+sudo ./hardn rollback --last --id ssh-root-login-disabled
+sudo ./hardn rollback --last --force                # override post-fix tamper protection
+```
+
+### Lint templates & run inline self-tests
+
+```bash
+./hardn lint --strict                               # validate all 46 built-in templates + examples:
+./hardn lint --strict -t ./my-templates             # validate custom templates before deployment
+```
+
+---
+
+## Architecture
+
+```text
+hardn/
+├── main.go                     CLI dispatcher & exit-code handling
+├── cmd/                        audit, fix, rollback, list, lint (validate alias), banner
+├── templates/                  embedded into binary via templates/embed.go
+│   ├── audit/                  read-only templates (detect only; fix disallowed)
+│   └── fix/                    remediation templates (detect + fix + rollback)
+├── internal/
+│   ├── actions/                7 typed Go action engines + atomic fsutil + comparisons
+│   ├── sshconf/                Include/Match/default-aware OpenSSH config parser
+│   ├── rules/                  strict YAML schema (KnownFields), loader & filters
+│   ├── engine/                 dispatch, pass/fail message overrides, OS matching
+│   ├── lint/                   schema, metadata, and inline examples: test runner
+│   ├── backup/                 collision-free JSON run manifests & revert tracking
+│   ├── report/                 human, JSON, and Nuclei-style JSONL formatters
+│   ├── banner/                 static logo + terminal forge animation (TTY-safe)
+│   └── paths/                  root (/var/lib/hardn) vs user (~/.local/share/hardn) state
+├── docs/
+│   ├── TEMPLATE_GUIDE.md       12-rule template authoring standard + backlog
+│   └── DECISIONS.md            architectural decision records
+└── vendor/                     vendored gopkg.in/yaml.v3 (offline builds)
+```
+
+---
+
+## Action Engines (v1)
+
+| Action | Detect | Fix | Rollback | Purpose |
+|---|:---:|:---:|:---:|---|
+| `file-grep` | ✅ | – | – | Anchored regex presence/absence checks |
+| `config-value` | ✅ | – | – | Generic `KEY value` / `KEY=value` parser (`eq`, `le`, `ge`, `between`, `in`, `mask_covers`, duplicate conflict check) |
+| `passwd-check` | ✅ | – | – | Safe colon-delimited `/etc/passwd` inspection (`uid0_only_root`) |
+| `file-set-line` | ✅ | ✅ | ✅ | Line-oriented config enforcement (comments out conflicts, atomic write, SHA-verified rollback) |
+| `ssh-directive` | ✅ | ✅ | ✅ | Effective `sshd_config` management (`Include`, `Match`-safe insertion, OpenSSH defaults, `sshd -t -f`) |
+| `file-permission` | ✅ | ✅ | ✅ | 12-bit POSIX `mode`/`max_mode` (`07777`) and `owner`/`group` lists (rejects symlinks) |
+| `sysctl` | ✅ | ✅ | ✅ | Single (`key`) or multi (`keys`) kernel checks via `/proc/sys` + atomic `/etc/sysctl.d/99-hardn-*.conf` |
+
+---
+
+## Writing Custom Templates
+
+Templates follow a strict, Nuclei-inspired YAML format. See [docs/TEMPLATE_GUIDE.md](docs/TEMPLATE_GUIDE.md) for the complete authoring standard.
+
+### Audit-only template (`templates/audit/...`)
+
+```yaml
+id: auth-login-defs-umask
+info:
+  name: Default user umask in /etc/login.defs covers 027
+  author: hardn
+  description: >
+    A restrictive default UMASK (027, 0027, 037, or 077) prevents newly
+    created user files from being world-readable or group-writable.
+  severity: low
+  remediation: >
+    Set 'UMASK 027' (or '077') in /etc/login.defs.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.4.4"
+  classification:
+    cis: ["5.4.4"]
+  tags: [auth, permissions, cis, linux]
+
+detect:
+  type: config-value
+  path: /etc/login.defs
+  key: UMASK
+  op: mask_covers
+  desired: "027"
+  if_missing: skip
+  pass_message: "UMASK covers 027 in /etc/login.defs"
+  fail_message: "UMASK in /etc/login.defs is looser than 027 or unset"
+
+examples:
+  - name: leading zero 0027 passes
+    expect: pass
+    content: "UMASK\t0027\n"
+  - name: default 022 fails
+    expect: fail
+    content: "UMASK 022\n"
+```
+
+### Fixable template (`templates/fix/...`)
+
+```yaml
+id: ssh-max-auth-tries
+info:
+  name: SSH MaxAuthTries set to 4 or fewer
+  author: hardn
+  description: >
+    Limits authentication attempts per SSH connection without weakening hosts
+    configured to an even stricter value (<= 4).
+  severity: medium
+  remediation: >
+    Set 'MaxAuthTries 4' (or lower) in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.2.7"
+  classification:
+    cis: ["5.2.7"]
+  tags: [ssh, auth, cis, linux]
+
+detect:
+  type: ssh-directive
+  key: MaxAuthTries
+  op: le
+  desired: "4"
+  pass_message: "SSH MaxAuthTries is 4 or fewer"
+  fail_message: "SSH MaxAuthTries exceeds 4"
+
+fix:
+  type: ssh-directive
+  key: MaxAuthTries
+  op: le
+  desired: "4"
+  fix_value: "4"
+
+rollback:
+  type: ssh-directive
+  key: MaxAuthTries
+  desired: "4"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect."
+
+examples:
+  - name: stricter value 3 passes
+    expect: pass
+    content: "MaxAuthTries 3\n"
+  - name: default 6 fails
+    expect: fail
+    content: "Port 22\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""
+```
+
+---
+
+## Built-in Templates (46)
+
+<details>
+<summary><strong>Audit-only templates (<code>templates/audit/</code> — 9 templates)</strong></summary>
+
+| ID | Severity | Action | Scope |
+|---|---|---|---|
+| `auth-uid-zero-root-only` | `critical` | `passwd-check` | Only `root` has UID 0 in `/etc/passwd` |
+| `network-hosts-equiv-absent` | `high` | `file-grep` | `/etc/hosts.equiv` absent or comment-only |
+| `auth-legacy-nis-passwd-absent` | `medium` | `file-grep` | No legacy `+` NIS lines in `/etc/passwd` |
+| `auth-legacy-nis-group-absent` | `medium` | `file-grep` | No legacy `+` NIS lines in `/etc/group` |
+| `auth-login-defs-pass-max-days` | `medium` | `config-value` | `PASS_MAX_DAYS` between `1..365` |
+| `auth-login-defs-pass-min-days` | `low` | `config-value` | `PASS_MIN_DAYS >= 1` |
+| `auth-login-defs-umask` | `low` | `config-value` | `UMASK` covers `027` |
+| `ssh-allow-tcp-forwarding-disabled` | `low` | `ssh-directive` | `AllowTcpForwarding no` (audit-only) |
+| `system-issue-net-no-os-leak` | `info` | `file-grep` | No `\m`, `\r`, `\s`, `\v` in `/etc/issue.net` |
+
+</details>
+
+<details>
+<summary><strong>Fixable templates (<code>templates/fix/</code> — 37 templates)</strong></summary>
+
+* **SSH (`templates/fix/ssh/` — 13):** `ssh-empty-passwords-disabled` (`critical`), `ssh-root-login-disabled` (`high`), `ssh-password-auth-disabled` (`medium`, `high-risk`), `ssh-kbd-interactive-auth-disabled` (`medium`, `high-risk`), `ssh-max-auth-tries` (`medium`, `<= 4`), `ssh-ignore-rhosts-enabled` (`medium`), `ssh-hostbased-auth-disabled` (`medium`), `ssh-permit-user-env-disabled` (`medium`), `ssh-pubkey-auth-enabled` (`medium`), `ssh-x11-forwarding-disabled` (`low`), `ssh-loglevel-verbose` (`low`), `ssh-client-alive-interval` (`low`, `1..900s`), `ssh-client-alive-count-max` (`low`, `<= 3`)
+* **Permissions (`templates/fix/permissions/` — 7):** `perm-etc-shadow` (`critical`, `max_mode: 0640`, `[shadow, root]`), `perm-etc-gshadow` (`critical`, `max_mode: 0640`, `[shadow, root]`), `perm-etc-passwd` (`high`, `max_mode: 0644`), `perm-etc-group` (`high`, `max_mode: 0644`), `perm-etc-sshd-config` (`high`, `max_mode: 0600`), `perm-etc-sshd-config-d` (`high`, `max_mode: 0755`), `perm-etc-crontab` (`medium`, `max_mode: 0600`)
+* **Kernel & Network (`templates/fix/sysctl/` — 16):** `sysctl-randomize-va-space` (`high`), `sysctl-ip-forward-disabled` (`medium`, `high-risk`), `sysctl-ipv6-forwarding-disabled` (`medium`, `high-risk`), `sysctl-accept-redirects-disabled` (`medium`, IPv4 `all+default`), `sysctl-ipv6-accept-redirects-disabled` (`medium`, IPv6 `all+default`), `sysctl-send-redirects-disabled` (`medium`, IPv4 `all+default`), `sysctl-accept-source-route-disabled` (`medium`, IPv4 `all+default`), `sysctl-ipv6-accept-source-route-disabled` (`medium`, IPv6 `all+default`), `sysctl-rp-filter-enabled` (`medium`, `high-risk`, `all+default`), `sysctl-kptr-restrict` (`medium`, `>= 1`), `sysctl-suid-dumpable-disabled` (`medium`), `sysctl-protected-hardlinks` (`medium`), `sysctl-protected-symlinks` (`medium`), `sysctl-syn-cookies-enabled` (`low`), `sysctl-icmp-echo-ignore-broadcasts` (`low`), `sysctl-dmesg-restrict` (`low`)
+* **System (`templates/fix/system/` — 1):** `system-disable-core-dumps-limits` (`medium`, `/etc/security/limits.conf`)
+
+</details>
+
+---
+
+## CLI Reference
+
+| Command | Key Flags |
+|---|---|
+| `hardn audit` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`/`--exclude-tags`, `-s`/`--severity`, `--severity-min`, `--id`, `--category`/`--type`, `--json`, `--jsonl`, `--verbose`, `--silent`, `-nc`/`--no-color` |
+| `hardn fix` | `--id`, `--all`, `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--dry-run`, `--yes`/`-y`, `--data-dir`, `--no-banner`, `--silent`, `-nc` |
+| `hardn rollback` | `--run`, `--last`, `--id`, `-t`/`--templates`, `--rules-dir`, `--data-dir`, `--force` |
+| `hardn list` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--id`, `--category`/`--type`, `-tl`, `--json`, `--jsonl`, `-nc` |
+| `hardn lint` | `-t`/`--templates`, `--rules-dir`, `--strict`, `--silent` *(alias: `hardn validate`)* |
+| `hardn banner` | `-nc`/`--no-color` |
+
+---
+
+## Testing & CI
+
+```bash
+go mod verify
+go vet -mod=vendor ./...
+go test -mod=vendor -race -cover ./...
+./hardn lint --strict
+```
+
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `go mod verify`, `go build -mod=vendor`, `go vet`, `gofmt -l`, `go test -mod=vendor -race -cover ./...`, `./hardn lint --strict`, `./hardn list`, JSON/JSONL output checks, a missing-`sshd` `SKIP` smoke test, and `sudo ./hardn fix --all --dry-run` on every push and pull request to `main`.
+
+---
+
+## Known Limitations
+
+* **Linux targets only** (`/proc/sys`, POSIX permissions, `sshd_config`). Unit tests and builds also run cleanly on Windows via build tags for local development.
+* **No automatic service reloads.** SSH templates print a `post_fix_note` reminding you to reload `sshd`/`ssh` manually after verifying key access in a second terminal.
+* **No cryptographic template signing yet.** Always audit third-party templates and run `hardn lint --strict -t <dir>` before executing them.
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 Haider Qasim Mohammed

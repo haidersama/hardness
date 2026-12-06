@@ -1,0 +1,31 @@
+package cmd
+
+import (
+	"flag"
+	"fmt"
+	"os"
+
+	"hardn/internal/banner"
+	"hardn/internal/report"
+)
+
+func Banner(args []string) error {
+	fs := flag.NewFlagSet("banner", flag.ExitOnError)
+	var noColor bool
+	bindColorFlag(fs, &noColor)
+	fs.Usage = func() {
+		fmt.Fprintln(os.Stderr, "usage: hardn banner [--no-color|-nc]\n\nPreview hardn's logo and forge animation.")
+		fs.PrintDefaults()
+	}
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if err := rejectExtraArgs(fs); err != nil {
+		return err
+	}
+	color := report.UseColor(noColor)
+	fmt.Print(banner.Static(color))
+	fmt.Println()
+	banner.PlayForge(os.Stdout, color)
+	return nil
+}

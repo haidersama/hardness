@@ -1,0 +1,37 @@
+id: sysctl-ipv6-forwarding-disabled
+info:
+  name: IPv6 packet forwarding disabled
+  author: hardn
+  description: >
+    Disables IPv6 routing between interfaces on non-router servers. Marked
+    high-risk because IPv6-enabled Kubernetes/container/router nodes require
+    forwarding.
+  severity: medium
+  remediation: >
+    Set net.ipv6.conf.all.forwarding = 0 in /proc/sys and /etc/sysctl.d unless
+    this host routes IPv6 traffic.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 3.2.1"
+  classification:
+    cis: ["3.2.1"]
+  tags: [sysctl, network, ipv6, cis, linux, high-risk]
+
+detect:
+  type: sysctl
+  key: net.ipv6.conf.all.forwarding
+  desired: "0"
+  if_missing: skip
+  pass_message: "IPv6 forwarding is disabled"
+  fail_message: "IPv6 forwarding is enabled"
+
+fix:
+  type: sysctl
+  key: net.ipv6.conf.all.forwarding
+  desired: "0"
+
+rollback:
+  type: sysctl
+  key: net.ipv6.conf.all.forwarding
+  desired: "0"
+
+post_fix_note: "If this host is an IPv6 router or container/Kubernetes node, roll this back or exclude the 'high-risk' tag."

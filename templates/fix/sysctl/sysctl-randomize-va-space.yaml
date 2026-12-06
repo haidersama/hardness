@@ -1,0 +1,33 @@
+id: sysctl-randomize-va-space
+info:
+  name: Address space layout randomization (ASLR) fully enabled
+  author: hardn
+  description: >
+    Full ASLR (value 2) randomizes stack, VDSO, shared library, and heap
+    memory addresses, making memory-corruption exploits significantly harder.
+  severity: high
+  remediation: >
+    Set kernel.randomize_va_space = 2 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 1.5.2"
+  classification:
+    cis: ["1.5.2"]
+  tags: [sysctl, kernel, cis, linux]
+
+detect:
+  type: sysctl
+  key: kernel.randomize_va_space
+  desired: "2"
+  if_missing: skip
+  pass_message: "ASLR is fully enabled (kernel.randomize_va_space = 2)"
+  fail_message: "ASLR is disabled or partial (kernel.randomize_va_space != 2)"
+
+fix:
+  type: sysctl
+  key: kernel.randomize_va_space
+  desired: "2"
+
+rollback:
+  type: sysctl
+  key: kernel.randomize_va_space
+  desired: "2"

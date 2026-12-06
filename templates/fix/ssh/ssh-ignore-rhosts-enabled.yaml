@@ -1,0 +1,47 @@
+id: ssh-ignore-rhosts-enabled
+info:
+  name: SSH IgnoreRhosts enabled
+  author: hardn
+  description: >
+    Ensures .rhosts and .shosts files are not used during SSH
+    host-based authentication, preventing users from trusting remote hosts
+    via home-directory trust files.
+  severity: medium
+  remediation: >
+    Set 'IgnoreRhosts yes' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.2.8"
+  classification:
+    cis: ["5.2.8"]
+  tags: [ssh, auth, cis, linux]
+
+detect:
+  type: ssh-directive
+  key: IgnoreRhosts
+  desired: "yes"
+  pass_message: "SSH IgnoreRhosts is enabled"
+  fail_message: "SSH IgnoreRhosts is disabled"
+
+fix:
+  type: ssh-directive
+  key: IgnoreRhosts
+  desired: "yes"
+
+rollback:
+  type: ssh-directive
+  key: IgnoreRhosts
+  desired: "yes"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect."
+
+examples:
+  - name: unset uses OpenSSH default yes
+    expect: pass
+    content: "Port 22\n"
+  - name: explicitly disabled fails
+    expect: fail
+    content: "IgnoreRhosts no\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

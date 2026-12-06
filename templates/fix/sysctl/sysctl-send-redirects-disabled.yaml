@@ -1,0 +1,41 @@
+id: sysctl-send-redirects-disabled
+info:
+  name: ICMP packet redirect sending disabled
+  author: hardn
+  description: >
+    A host that is not acting as a router has no reason to send ICMP
+    redirect messages to other systems on the network. Enforces 0 on both
+    all and default interfaces.
+  severity: medium
+  remediation: >
+    Set net.ipv4.conf.all.send_redirects = 0 and
+    net.ipv4.conf.default.send_redirects = 0 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 3.2.2"
+  classification:
+    cis: ["3.2.2"]
+  tags: [sysctl, network, cis, linux]
+
+detect:
+  type: sysctl
+  keys:
+    - net.ipv4.conf.all.send_redirects
+    - net.ipv4.conf.default.send_redirects
+  desired: "0"
+  if_missing: skip
+  pass_message: "ICMP redirect sending is disabled (all + default)"
+  fail_message: "ICMP redirect sending is enabled on one or more interfaces"
+
+fix:
+  type: sysctl
+  keys:
+    - net.ipv4.conf.all.send_redirects
+    - net.ipv4.conf.default.send_redirects
+  desired: "0"
+
+rollback:
+  type: sysctl
+  keys:
+    - net.ipv4.conf.all.send_redirects
+    - net.ipv4.conf.default.send_redirects
+  desired: "0"

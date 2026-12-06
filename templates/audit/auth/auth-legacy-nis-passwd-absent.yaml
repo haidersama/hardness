@@ -1,0 +1,45 @@
+id: auth-legacy-nis-passwd-absent
+info:
+  name: No legacy NIS '+' entries in /etc/passwd
+  author: hardn
+  description: >
+    Lines starting with '+' in /etc/passwd (+:, +@netgroup, +user) pull
+    account entries from legacy NIS maps and can bypass local account
+    restrictions or expose unintended login access.
+  severity: medium
+  remediation: >
+    Inspect /etc/passwd for lines beginning with '+' (+:, +@netgroup, +user)
+    and remove any legacy NIS compatibility entries after verifying they are
+    unused.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 6.2.2"
+  classification:
+    cis: ["6.2.2"]
+  tags: [auth, accounts, cis, linux]
+
+detect:
+  type: file-grep
+  path: /etc/passwd
+  pattern: '(?m)^\+'
+  match: absent
+  pass_message: "no legacy NIS '+' entries in /etc/passwd"
+  fail_message: "legacy NIS '+' entry found in /etc/passwd"
+
+examples:
+  - name: standard passwd without nis entries
+    expect: pass
+    content: |
+      root:x:0:0:root:/root:/bin/bash
+      # +:x:0:0:::
+  - name: empty file
+    expect: pass
+    content: ""
+  - name: active legacy nis + colon entry
+    expect: fail
+    content: "root:x:0:0:root:/root:/bin/bash\r\n+::::::\r\n"
+  - name: active legacy nis netgroup entry
+    expect: fail
+    content: "root:x:0:0:root:/root:/bin/bash\n+@admins::::::\n"
+  - name: active legacy nis user entry
+    expect: fail
+    content: "root:x:0:0:root:/root:/bin/bash\n+alice::::::\n"

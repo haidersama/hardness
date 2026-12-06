@@ -1,0 +1,37 @@
+id: perm-etc-sshd-config-d
+info:
+  name: /etc/ssh/sshd_config.d directory permissions
+  author: hardn
+  description: >
+    Drop-in configs in /etc/ssh/sshd_config.d override main sshd_config
+    directives via first-obtained-value-wins. The drop-in directory must be
+    owned by root:root and must not be group- or world-writable (0755 or stricter).
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0755 or stricter on /etc/ssh/sshd_config.d.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.2.1"
+  classification:
+    cis: ["5.2.1"]
+  tags: [permissions, ssh, cis, linux]
+
+detect:
+  type: file-permission
+  path: /etc/ssh/sshd_config.d
+  max_mode: "0755"
+  owner: root
+  group: root
+  if_missing: skip
+  pass_message: "/etc/ssh/sshd_config.d permissions are 0755 or stricter"
+  fail_message: "/etc/ssh/sshd_config.d permissions are looser than 0755 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: /etc/ssh/sshd_config.d
+  max_mode: "0755"
+  owner: root
+  group: root
+
+rollback:
+  type: file-permission
+  path: /etc/ssh/sshd_config.d

@@ -1,0 +1,37 @@
+id: perm-etc-sshd-config
+info:
+  name: /etc/ssh/sshd_config permissions
+  author: hardn
+  description: >
+    /etc/ssh/sshd_config controls remote SSH daemon access policy and
+    should be owned by root:root with mode 0600 or stricter so unprivileged
+    users cannot modify or inspect custom daemon settings.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0600 or stricter on /etc/ssh/sshd_config.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.2.1"
+  classification:
+    cis: ["5.2.1"]
+  tags: [permissions, ssh, cis, linux]
+
+detect:
+  type: file-permission
+  path: /etc/ssh/sshd_config
+  max_mode: "0600"
+  owner: root
+  group: root
+  if_missing: skip
+  pass_message: "/etc/ssh/sshd_config permissions are 0600 or stricter"
+  fail_message: "/etc/ssh/sshd_config permissions are looser than 0600 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: /etc/ssh/sshd_config
+  max_mode: "0600"
+  owner: root
+  group: root
+
+rollback:
+  type: file-permission
+  path: /etc/ssh/sshd_config

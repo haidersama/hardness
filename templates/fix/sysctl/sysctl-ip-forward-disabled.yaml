@@ -1,0 +1,38 @@
+id: sysctl-ip-forward-disabled
+info:
+  name: IPv4 forwarding disabled
+  author: hardn
+  description: >
+    A general-purpose server has no business routing packets between
+    interfaces. Leaving forwarding enabled turns a compromised host into
+    a pivot point. Marked high-risk because Docker, Kubernetes, and VPN
+    gateways intentionally rely on IPv4 forwarding.
+  severity: medium
+  remediation: >
+    Set net.ipv4.ip_forward = 0 in /proc/sys and /etc/sysctl.d unless this
+    host runs containers, Kubernetes, or routing services.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 3.2.1"
+  classification:
+    cis: ["3.2.1"]
+  tags: [sysctl, network, cis, linux, high-risk]
+
+detect:
+  type: sysctl
+  key: net.ipv4.ip_forward
+  desired: "0"
+  if_missing: skip
+  pass_message: "IPv4 forwarding is disabled"
+  fail_message: "IPv4 forwarding is enabled"
+
+fix:
+  type: sysctl
+  key: net.ipv4.ip_forward
+  desired: "0"
+
+rollback:
+  type: sysctl
+  key: net.ipv4.ip_forward
+  desired: "0"
+
+post_fix_note: "If this host is a router, VPN gateway, Docker, or Kubernetes node, roll this back or exclude the 'high-risk' tag."

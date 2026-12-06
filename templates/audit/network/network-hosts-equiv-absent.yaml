@@ -1,0 +1,40 @@
+id: network-hosts-equiv-absent
+info:
+  name: Legacy /etc/hosts.equiv trust file absent or empty
+  author: hardn
+  description: >
+    /etc/hosts.equiv grants passwordless rlogin/rsh trust to remote hosts,
+    letting attackers spoof trusted hosts to gain shell access without
+    authentication. It should not exist or contain any active trust entries.
+  severity: high
+  remediation: >
+    Remove /etc/hosts.equiv if present ('rm -f /etc/hosts.equiv') or clear
+    all non-comment entries.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 6.2.15"
+  classification:
+    cis: ["6.2.15"]
+  tags: [network, auth, cis, linux]
+
+detect:
+  type: file-grep
+  path: /etc/hosts.equiv
+  pattern: '(?m)^\s*[^#\s]'
+  match: absent
+  pass_message: "/etc/hosts.equiv has no active trust entries"
+  fail_message: "/etc/hosts.equiv contains active trust entries"
+
+examples:
+  - name: missing file passes
+    expect: pass
+    missing: true
+    content: ""
+  - name: comment-only and blank lines pass
+    expect: pass
+    content: |
+      # /etc/hosts.equiv disabled
+         # indented comment
+      
+  - name: active trust entry fails
+    expect: fail
+    content: "  +  \n"

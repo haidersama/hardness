@@ -1,0 +1,54 @@
+id: ssh-client-alive-interval
+info:
+  name: SSH idle timeout interval configured (1-900s)
+  author: hardn
+  description: >
+    Ensures sshd sends keepalive probes at an interval between 1 and 900
+    seconds so dead or abandoned interactive sessions are terminated rather
+    than idling forever (OpenSSH defaults to 0, which disables timeouts).
+  severity: low
+  remediation: >
+    Set 'ClientAliveInterval 300' (or another value in 1..900) in
+    /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.2.16"
+  classification:
+    cis: ["5.2.16"]
+  tags: [ssh, cis, linux]
+
+detect:
+  type: ssh-directive
+  key: ClientAliveInterval
+  op: between
+  desired: "1..900"
+  pass_message: "SSH ClientAliveInterval is configured between 1 and 900 seconds"
+  fail_message: "SSH ClientAliveInterval is disabled (0) or outside 1..900 seconds"
+
+fix:
+  type: ssh-directive
+  key: ClientAliveInterval
+  op: between
+  desired: "1..900"
+  fix_value: "300"
+
+rollback:
+  type: ssh-directive
+  key: ClientAliveInterval
+  desired: "300"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect."
+
+examples:
+  - name: 120 seconds passes between 1..900
+    expect: pass
+    content: "ClientAliveInterval 120\n"
+  - name: 2m duration passes between 1..900
+    expect: pass
+    content: "ClientAliveInterval 2m\n"
+  - name: zero or unset fails
+    expect: fail
+    content: "ClientAliveInterval 0\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

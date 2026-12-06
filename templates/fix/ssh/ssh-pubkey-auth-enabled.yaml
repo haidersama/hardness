@@ -1,0 +1,47 @@
+id: ssh-pubkey-auth-enabled
+info:
+  name: SSH public-key authentication enabled
+  author: hardn
+  description: >
+    Ensures PubkeyAuthentication is enabled so asymmetric key-based logins
+    remain available and cannot be silently disabled by drop-in overrides
+    (essential before disabling PasswordAuthentication).
+  severity: medium
+  remediation: >
+    Set 'PubkeyAuthentication yes' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "OpenSSH sshd_config(5) Manual & CWE-287"
+  classification:
+    cwe: ["CWE-287"]
+  tags: [ssh, auth, linux]
+
+detect:
+  type: ssh-directive
+  key: PubkeyAuthentication
+  desired: "yes"
+  pass_message: "SSH PubkeyAuthentication is enabled"
+  fail_message: "SSH PubkeyAuthentication is disabled"
+
+fix:
+  type: ssh-directive
+  key: PubkeyAuthentication
+  desired: "yes"
+
+rollback:
+  type: ssh-directive
+  key: PubkeyAuthentication
+  desired: "yes"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect."
+
+examples:
+  - name: unset uses OpenSSH default yes
+    expect: pass
+    content: "Port 22\n"
+  - name: explicitly disabled fails
+    expect: fail
+    content: "PubkeyAuthentication no\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

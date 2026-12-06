@@ -1,0 +1,35 @@
+id: perm-etc-group
+info:
+  name: /etc/group permissions
+  author: hardn
+  description: >
+    /etc/group must be world-readable so utilities can map GIDs to names,
+    but writable only by root to prevent unauthorized group membership edits.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on /etc/group.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 6.1.4"
+  classification:
+    cis: ["6.1.4"]
+  tags: [permissions, cis, linux]
+
+detect:
+  type: file-permission
+  path: /etc/group
+  max_mode: "0644"
+  owner: root
+  group: root
+  pass_message: "/etc/group permissions are 0644 or stricter"
+  fail_message: "/etc/group permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: /etc/group
+  max_mode: "0644"
+  owner: root
+  group: root
+
+rollback:
+  type: file-permission
+  path: /etc/group

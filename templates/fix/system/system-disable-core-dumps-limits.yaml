@@ -1,0 +1,52 @@
+id: system-disable-core-dumps-limits
+info:
+  name: Core dumps disabled via /etc/security/limits.conf
+  author: hardn
+  description: >
+    Core dumps can capture sensitive memory contents (keys, tokens,
+    passwords) onto disk when a process crashes. Enforcing '* hard core 0'
+    in /etc/security/limits.conf restricts PAM session core dumps (also check
+    /etc/security/limits.d/*.conf and systemd DefaultLimitCORE on systemd hosts).
+  severity: medium
+  remediation: >
+    Add '* hard core 0' to /etc/security/limits.conf and verify no drop-in
+    under /etc/security/limits.d/*.conf or systemd unit overrides LimitCORE.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 1.5.1"
+  classification:
+    cis: ["1.5.1"]
+  tags: [system, limits, cis, linux]
+
+detect:
+  type: file-set-line
+  path: /etc/security/limits.conf
+  match_pattern: '^\s*\*\s+hard\s+core\b'
+  desired_line: "* hard core 0"
+  pass_message: "core dumps disabled in /etc/security/limits.conf"
+  fail_message: "core dumps are not disabled via '* hard core 0' in /etc/security/limits.conf"
+
+fix:
+  type: file-set-line
+  path: /etc/security/limits.conf
+  match_pattern: '^\s*\*\s+hard\s+core\b'
+  desired_line: "* hard core 0"
+
+rollback:
+  type: file-set-line
+  path: /etc/security/limits.conf
+  match_pattern: '^\s*\*\s+hard\s+core\b'
+  desired_line: "* hard core 0"
+
+examples:
+  - name: exact directive with surrounding whitespace
+    expect: pass
+    content: "  * hard core 0  \r\n"
+  - name: permissive core limit fails
+    expect: fail
+    content: "* hard core unlimited\n"
+  - name: commented directive fails
+    expect: fail
+    content: "# * hard core 0\n"
+  - name: empty limits file fails
+    expect: fail
+    content: ""

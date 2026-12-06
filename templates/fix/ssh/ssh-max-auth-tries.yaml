@@ -1,0 +1,50 @@
+id: ssh-max-auth-tries
+info:
+  name: SSH MaxAuthTries set to 4 or fewer
+  author: hardn
+  description: >
+    Limits the number of authentication attempts permitted per SSH
+    connection (OpenSSH defaults to 6), slowing brute-force and key-spraying
+    attempts. Any value <= 4 is accepted without weakening stricter configs.
+  severity: medium
+  remediation: >
+    Set 'MaxAuthTries 4' (or lower) in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.2.7"
+  classification:
+    cis: ["5.2.7"]
+  tags: [ssh, auth, cis, linux]
+
+detect:
+  type: ssh-directive
+  key: MaxAuthTries
+  op: le
+  desired: "4"
+  pass_message: "SSH MaxAuthTries is 4 or fewer"
+  fail_message: "SSH MaxAuthTries exceeds 4"
+
+fix:
+  type: ssh-directive
+  key: MaxAuthTries
+  op: le
+  desired: "4"
+  fix_value: "4"
+
+rollback:
+  type: ssh-directive
+  key: MaxAuthTries
+  desired: "4"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect."
+
+examples:
+  - name: stricter value 3 passes
+    expect: pass
+    content: "MaxAuthTries 3\n"
+  - name: default 6 fails
+    expect: fail
+    content: "Port 22\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

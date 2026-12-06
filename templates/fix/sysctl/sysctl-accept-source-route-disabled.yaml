@@ -1,0 +1,41 @@
+id: sysctl-accept-source-route-disabled
+info:
+  name: Source routed IPv4 packets not accepted
+  author: hardn
+  description: >
+    Source routing lets a sender dictate the path packets take through the
+    network, which can bypass routing controls and facilitate spoofing.
+    Enforces 0 on both all and default interfaces.
+  severity: medium
+  remediation: >
+    Set net.ipv4.conf.all.accept_source_route = 0 and
+    net.ipv4.conf.default.accept_source_route = 0 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 3.3.1"
+  classification:
+    cis: ["3.3.1"]
+  tags: [sysctl, network, cis, linux]
+
+detect:
+  type: sysctl
+  keys:
+    - net.ipv4.conf.all.accept_source_route
+    - net.ipv4.conf.default.accept_source_route
+  desired: "0"
+  if_missing: skip
+  pass_message: "IPv4 source-routed packet acceptance is disabled (all + default)"
+  fail_message: "IPv4 source-routed packet acceptance is enabled"
+
+fix:
+  type: sysctl
+  keys:
+    - net.ipv4.conf.all.accept_source_route
+    - net.ipv4.conf.default.accept_source_route
+  desired: "0"
+
+rollback:
+  type: sysctl
+  keys:
+    - net.ipv4.conf.all.accept_source_route
+    - net.ipv4.conf.default.accept_source_route
+  desired: "0"

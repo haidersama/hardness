@@ -1,0 +1,54 @@
+id: ssh-client-alive-count-max
+info:
+  name: SSH ClientAliveCountMax set to 3 or fewer
+  author: hardn
+  description: >
+    Limits how many unanswered ClientAliveInterval keepalive messages sshd
+    sends before terminating an unresponsive SSH session. Higher limits
+    keep dead sessions open longer and increase hijack/resource risk.
+  severity: low
+  remediation: >
+    Set 'ClientAliveCountMax 3' (or lower, e.g. 0..3) in /etc/ssh/sshd_config
+    and reload sshd.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.2.16"
+  classification:
+    cis: ["5.2.16"]
+  tags: [ssh, cis, linux]
+
+detect:
+  type: ssh-directive
+  key: ClientAliveCountMax
+  op: le
+  desired: "3"
+  pass_message: "SSH ClientAliveCountMax is 3 or fewer"
+  fail_message: "SSH ClientAliveCountMax exceeds 3"
+
+fix:
+  type: ssh-directive
+  key: ClientAliveCountMax
+  op: le
+  desired: "3"
+  fix_value: "3"
+
+rollback:
+  type: ssh-directive
+  key: ClientAliveCountMax
+  desired: "3"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect."
+
+examples:
+  - name: stricter value 1 passes
+    expect: pass
+    content: "ClientAliveCountMax 1\n"
+  - name: default 3 passes
+    expect: pass
+    content: "Port 22\n"
+  - name: value 5 exceeds 3
+    expect: fail
+    content: "ClientAliveCountMax 5\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

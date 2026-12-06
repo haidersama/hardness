@@ -1,0 +1,46 @@
+id: ssh-x11-forwarding-disabled
+info:
+  name: SSH X11 forwarding disabled
+  author: hardn
+  description: >
+    Disables X11 forwarding over SSH unless explicitly needed for GUI
+    applications, reducing the exposed X11 attack surface on servers.
+  severity: low
+  remediation: >
+    Set 'X11Forwarding no' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.2.6"
+  classification:
+    cis: ["5.2.6"]
+  tags: [ssh, cis, linux]
+
+detect:
+  type: ssh-directive
+  key: X11Forwarding
+  desired: "no"
+  pass_message: "SSH X11Forwarding is disabled"
+  fail_message: "SSH X11Forwarding is enabled"
+
+fix:
+  type: ssh-directive
+  key: X11Forwarding
+  desired: "no"
+
+rollback:
+  type: ssh-directive
+  key: X11Forwarding
+  desired: "no"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect."
+
+examples:
+  - name: unset uses OpenSSH default no
+    expect: pass
+    content: "Port 22\n"
+  - name: explicitly enabled fails
+    expect: fail
+    content: "X11Forwarding yes\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

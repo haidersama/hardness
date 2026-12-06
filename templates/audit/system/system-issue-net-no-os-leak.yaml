@@ -1,0 +1,36 @@
+id: system-issue-net-no-os-leak
+info:
+  name: Remote login banner (/etc/issue.net) does not leak OS details
+  author: hardn
+  description: >
+    Checks /etc/issue.net to confirm it does not expose kernel version,
+    architecture, or OS release escape tokens (\m, \r, \s, \v) to
+    unauthenticated remote clients during banner grabbing.
+  severity: info
+  remediation: >
+    Replace \m, \r, \s, and \v placeholders in /etc/issue.net with a
+    generic authorized-access warning banner.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 1.7.1.3"
+  classification:
+    cis: ["1.7.1.3"]
+  tags: [system, banner, cis, linux]
+
+detect:
+  type: file-grep
+  path: /etc/issue.net
+  pattern: '\\[mrsv]'
+  match: absent
+  pass_message: "/etc/issue.net does not expose OS/kernel escape tokens"
+  fail_message: "/etc/issue.net contains OS/kernel escape tokens (\\m, \\r, \\s, or \\v)"
+
+examples:
+  - name: clean warning banner
+    expect: pass
+    content: "Authorized users only.\n"
+  - name: empty file
+    expect: pass
+    content: ""
+  - name: banner leaking os release and arch
+    expect: fail
+    content: "Welcome to \\s \\r on \\m\n"

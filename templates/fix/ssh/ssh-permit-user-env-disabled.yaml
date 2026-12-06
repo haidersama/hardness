@@ -1,0 +1,47 @@
+id: ssh-permit-user-env-disabled
+info:
+  name: SSH PermitUserEnvironment disabled
+  author: hardn
+  description: >
+    Prevents users from passing environment variables (such as LD_PRELOAD)
+    via ~/.ssh/environment or authorized_keys environment= options, which
+    could bypass shell or restriction controls.
+  severity: medium
+  remediation: >
+    Set 'PermitUserEnvironment no' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.2.12"
+  classification:
+    cis: ["5.2.12"]
+  tags: [ssh, cis, linux]
+
+detect:
+  type: ssh-directive
+  key: PermitUserEnvironment
+  desired: "no"
+  pass_message: "SSH PermitUserEnvironment is disabled"
+  fail_message: "SSH PermitUserEnvironment is enabled"
+
+fix:
+  type: ssh-directive
+  key: PermitUserEnvironment
+  desired: "no"
+
+rollback:
+  type: ssh-directive
+  key: PermitUserEnvironment
+  desired: "no"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect."
+
+examples:
+  - name: unset uses OpenSSH default no
+    expect: pass
+    content: "Port 22\n"
+  - name: explicitly enabled fails
+    expect: fail
+    content: "PermitUserEnvironment yes\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

@@ -1,0 +1,36 @@
+id: perm-etc-passwd
+info:
+  name: /etc/passwd permissions
+  author: hardn
+  description: >
+    /etc/passwd should be world-readable (many tools depend on that) but
+    only root-writable. A world- or group-writable /etc/passwd is a
+    direct path to privilege escalation.
+  severity: high
+  remediation: >
+    Ensure /etc/passwd is owned by root:root with mode 0644 or stricter.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 6.1.2"
+  classification:
+    cis: ["6.1.2"]
+  tags: [permissions, cis, linux]
+
+detect:
+  type: file-permission
+  path: /etc/passwd
+  max_mode: "0644"
+  owner: root
+  group: root
+  pass_message: "/etc/passwd permissions are 0644 or stricter"
+  fail_message: "/etc/passwd permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: /etc/passwd
+  max_mode: "0644"
+  owner: root
+  group: root
+
+rollback:
+  type: file-permission
+  path: /etc/passwd

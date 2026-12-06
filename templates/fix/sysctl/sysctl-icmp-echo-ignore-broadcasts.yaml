@@ -1,0 +1,33 @@
+id: sysctl-icmp-echo-ignore-broadcasts
+info:
+  name: Broadcast ICMP requests ignored
+  author: hardn
+  description: >
+    Ignoring ICMP echo requests sent to broadcast/multicast addresses
+    prevents the host from participating in Smurf amplification attacks.
+  severity: low
+  remediation: >
+    Set net.ipv4.icmp_echo_ignore_broadcasts = 1 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 3.3.5"
+  classification:
+    cis: ["3.3.5"]
+  tags: [sysctl, network, cis, linux]
+
+detect:
+  type: sysctl
+  key: net.ipv4.icmp_echo_ignore_broadcasts
+  desired: "1"
+  if_missing: skip
+  pass_message: "broadcast ICMP echo requests are ignored"
+  fail_message: "broadcast ICMP echo requests are not ignored"
+
+fix:
+  type: sysctl
+  key: net.ipv4.icmp_echo_ignore_broadcasts
+  desired: "1"
+
+rollback:
+  type: sysctl
+  key: net.ipv4.icmp_echo_ignore_broadcasts
+  desired: "1"

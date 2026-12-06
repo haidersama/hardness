@@ -1,0 +1,38 @@
+id: perm-etc-gshadow
+info:
+  name: /etc/gshadow permissions
+  author: hardn
+  description: >
+    /etc/gshadow stores group password hashes and group administrators. It
+    must never be world-readable or writable by non-root users. Uses
+    max_mode 0640 and accepts [shadow, root] for distro portability.
+  severity: critical
+  remediation: >
+    Ensure /etc/gshadow has mode 0640 or stricter and is owned by root with
+    group shadow or root.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 6.1.5"
+  classification:
+    cis: ["6.1.5"]
+  tags: [permissions, cis, linux]
+
+detect:
+  type: file-permission
+  path: /etc/gshadow
+  max_mode: "0640"
+  owner: root
+  group: [shadow, root]
+  if_missing: skip
+  pass_message: "/etc/gshadow permissions are 0640 or stricter"
+  fail_message: "/etc/gshadow permissions are looser than 0640 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: /etc/gshadow
+  max_mode: "0640"
+  owner: root
+  group: [shadow, root]
+
+rollback:
+  type: file-permission
+  path: /etc/gshadow

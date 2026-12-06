@@ -1,0 +1,34 @@
+id: sysctl-protected-symlinks
+info:
+  name: Kernel symlink protection enabled
+  author: hardn
+  description: >
+    fs.protected_symlinks = 1 blocks following symlinks created by other
+    users inside world-writable sticky directories (such as /tmp), stopping
+    TOCTOU symlink attacks.
+  severity: medium
+  remediation: >
+    Set fs.protected_symlinks = 1 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "Linux Kernel Self Protection Project — Sysctl"
+  classification:
+    cwe: ["CWE-59"]
+  tags: [sysctl, kernel, linux]
+
+detect:
+  type: sysctl
+  key: fs.protected_symlinks
+  desired: "1"
+  if_missing: skip
+  pass_message: "kernel symlink protection is enabled"
+  fail_message: "kernel symlink protection is disabled"
+
+fix:
+  type: sysctl
+  key: fs.protected_symlinks
+  desired: "1"
+
+rollback:
+  type: sysctl
+  key: fs.protected_symlinks
+  desired: "1"

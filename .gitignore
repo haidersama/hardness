@@ -1,0 +1,17 @@
+# Compiled binaries & test artifacts
+/hardn
+/*.exe
+*.test
+*.out
+coverage.*
+
+# Archives
+*.rar
+*.tar.gz
+*.zip
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

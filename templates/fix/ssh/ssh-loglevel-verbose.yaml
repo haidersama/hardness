@@ -1,0 +1,48 @@
+id: ssh-loglevel-verbose
+info:
+  name: SSH LogLevel set to VERBOSE
+  author: hardn
+  description: >
+    VERBOSE logging records public-key fingerprints used during SSH
+    authentication, providing stronger forensic and audit trails than INFO
+    (note: CIS benchmarks accept either VERBOSE or INFO; this template
+    enforces VERBOSE for key-fingerprint attribution).
+  severity: low
+  remediation: >
+    Set 'LogLevel VERBOSE' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 5.2.5"
+  classification:
+    cis: ["5.2.5"]
+  tags: [ssh, logging, cis, linux]
+
+detect:
+  type: ssh-directive
+  key: LogLevel
+  desired: "VERBOSE"
+  pass_message: "SSH LogLevel is VERBOSE"
+  fail_message: "SSH LogLevel is not set to VERBOSE"
+
+fix:
+  type: ssh-directive
+  key: LogLevel
+  desired: "VERBOSE"
+
+rollback:
+  type: ssh-directive
+  key: LogLevel
+  desired: "VERBOSE"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect."
+
+examples:
+  - name: explicit verbose case-insensitive
+    expect: pass
+    content: "LogLevel verbose\n"
+  - name: default info fails
+    expect: fail
+    content: "Port 22\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

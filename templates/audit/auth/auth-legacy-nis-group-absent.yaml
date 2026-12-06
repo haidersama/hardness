@@ -1,0 +1,42 @@
+id: auth-legacy-nis-group-absent
+info:
+  name: No legacy NIS '+' entries in /etc/group
+  author: hardn
+  description: >
+    Lines starting with '+' in /etc/group (+:, +@netgroup, +group) pull
+    group memberships from legacy NIS maps and can introduce unexpected
+    privilege or group access.
+  severity: medium
+  remediation: >
+    Remove any lines starting with '+' from /etc/group after verifying NIS
+    is not intentionally required.
+  references:
+    - "CIS Distribution Independent Linux Benchmark 6.2.4"
+  classification:
+    cis: ["6.2.4"]
+  tags: [auth, accounts, cis, linux]
+
+detect:
+  type: file-grep
+  path: /etc/group
+  pattern: '(?m)^\+'
+  match: absent
+  pass_message: "no legacy NIS '+' entries in /etc/group"
+  fail_message: "legacy NIS '+' entry found in /etc/group"
+
+examples:
+  - name: standard group file
+    expect: pass
+    content: |
+      root:x:0:
+      # +:::
+  - name: active legacy nis group colon entry
+    expect: fail
+    content: |
+      root:x:0:
+      +:::
+  - name: active legacy nis netgroup entry
+    expect: fail
+    content: |
+      root:x:0:
+      +@wheel:::
