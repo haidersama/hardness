@@ -2,6 +2,9 @@
 
 > **Template-driven Linux server hardening — audit, fix, and roll back with one static binary.**
 
+> [!NOTE]
+> **Beta status (`v0.1.0`):** `hardn` is currently in **beta**. Core engine safety checks, `audit`, `fix`, `rollback`, and `lint --strict` are tested, while new templates and platform coverage are still actively evolving. Always run `--dry-run` first and test fixes in a non-production environment before applying them to production servers.
+
 `hardn` checks Linux hosts against reviewable, Nuclei-style YAML templates (`templates/audit/` + `templates/fix/`), applies surgical fixes **without running arbitrary shell commands**, verifies compliance immediately after every change, and records atomic rollback snapshots so any fix can be undone cleanly.
 
 ---
@@ -36,7 +39,7 @@
 Requires **Go 1.22+**. Its only external dependency (`gopkg.in/yaml.v3`) is vendored in [vendor/](vendor/), so builds require zero network access:
 
 ```bash
-git clone <your-repo-url> hardn
+git clone https://github.com/haidersama/hardn.git
 cd hardn
 go build -mod=vendor -o hardn .
 ```
