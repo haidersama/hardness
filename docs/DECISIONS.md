@@ -54,3 +54,8 @@ engine, template schema, and safety guarantees.
 - **Decision:** Write persistent sysctl files to `/etc/sysctl.d/99-hardness-*.conf` atomically with SHA-256 tamper verification and conflict warnings against later configs/`/etc/sysctl.conf`; allocate backup run IDs with millisecond timestamps + random hex via `os.Mkdir`; save `manifest.json` atomically; and allow `hardness rollback` to fall back to `Backup.ActionType` while marking entries `rolled_back: true`.
 - **Alternatives considered:** `90-hardness-*` naming, 1-second timestamp run IDs, and requiring `-t` to match during rollback.
 - **Reason:** `90-hardness-*` could be silently overridden on reboot by `99-*.conf`; 1-second directories collide on fast consecutive runs; and storing `ActionType` in `manifest.json` enables rolling back custom `-t` runs even if `-t` is omitted during recovery.
+
+## Require `--include-high-risk` for `high-risk` fixes
+- **Decision:** `hardness fix` skips templates tagged `high-risk` (such as disabling SSH password/keyboard-interactive authentication or disabling IP forwarding) unless `--include-high-risk` is explicitly passed.
+- **Alternatives:** Relying on operators to remember `-etags high-risk` on `--all --yes`, or only prompting interactively while still allowing `--all --yes` to apply `high-risk` rules unattended.
+- **Reason:** Unattended `hardness fix --all --yes` must never lock an administrator out of SSH or break container/router networking by default; explicit `--include-high-risk` ensures opt-in intent.

@@ -23,10 +23,11 @@ func Fix(args []string) error {
 	tf.registerPaths(fs)
 	tf.registerFilters(fs, false)
 
-	allFlag := fs.Bool("all", false, "fix every failing, fixable template matched by other filters")
+	allFlag := fs.Bool("all", false, "fix every failing, fixable template matched by other filters (skips high-risk unless --include-high-risk)")
 	dryRunFlag := fs.Bool("dry-run", false, "show what would change without touching the system")
+	includeHighRiskFlag := fs.Bool("include-high-risk", false, "allow applying templates tagged high-risk (e.g. disabling SSH password auth)")
 	var yesFlag bool
-	fs.BoolVar(&yesFlag, "yes", false, "don't ask for confirmation before each fix (still skips already-passing templates)")
+	fs.BoolVar(&yesFlag, "yes", false, "don't ask for confirmation before each fix (still skips already-passing and high-risk templates)")
 	fs.BoolVar(&yesFlag, "y", false, "alias for --yes")
 	dataDirFlag := fs.String("data-dir", "", "override where run manifests are stored (default: /var/lib/hardness or ~/.local/share/hardness)")
 	var noColor bool
@@ -94,6 +95,14 @@ Audit-only and not-applicable (SKIP) templates are skipped automatically.`)
 		case actions.StatusError:
 			fmt.Printf("ERROR   %-38s %s (skipped: cannot safely fix what can't be checked)\n", r.ID, det.Message)
 			failedCount++
+			continue
+		}
+
+		if r.HasTag("high-risk") && !*includeHighRiskFlag {
+			if !*silentFlag {
+				fmt.Printf("SKIP    %-38s high-risk rule skipped (pass --include-high-risk to apply)\n", r.ID)
+			}
+			skippedCount++
 			continue
 		}
 

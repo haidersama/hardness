@@ -91,9 +91,10 @@ Summary: 2 passed, 1 failed, 1 skipped, 0 errored (of 4 checks)
 ### Preview and apply fixes safely
 
 ```bash
-sudo ./hardness fix --all -etags high-risk --dry-run   # preview changes without touching disk
-sudo ./hardness fix --id ssh-root-login-disabled       # interactive [y/N] prompt before applying
-sudo ./hardness fix --all -etags high-risk --yes       # apply non-high-risk fixes automatically
+sudo ./hardness fix --all --dry-run                    # preview non-high-risk changes without touching disk
+sudo ./hardness fix --id ssh-root-login-disabled         # interactive [y/N] prompt before applying
+sudo ./hardness fix --all --yes                          # apply non-high-risk fixes automatically (high-risk skipped)
+sudo ./hardness fix --all --include-high-risk --yes      # opt in to high-risk rules (e.g. disabling SSH password auth)
 ```
 
 ### Roll back any run
@@ -289,7 +290,7 @@ examples:
 | Command | Key Flags |
 |---|---|
 | `hardness audit` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`/`--exclude-tags`, `-s`/`--severity`, `--severity-min`, `--id`, `--category`/`--type`, `--json`, `--jsonl`, `--verbose`, `--silent`, `-nc`/`--no-color` |
-| `hardness fix` | `--id`, `--all`, `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--dry-run`, `--yes`/`-y`, `--data-dir`, `--no-banner`, `--silent`, `-nc` |
+| `hardness fix` | `--id`, `--all`, `--include-high-risk`, `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--dry-run`, `--yes`/`-y`, `--data-dir`, `--no-banner`, `--silent`, `-nc` |
 | `hardness rollback` | `--run`, `--last`, `--id`, `-t`/`--templates`, `--rules-dir`, `--data-dir`, `--force` |
 | `hardness list` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--id`, `--category`/`--type`, `-tl`, `--json`, `--jsonl`, `-nc` |
 | `hardness lint` | `-t`/`--templates`, `--rules-dir`, `--strict`, `--silent` *(alias: `hardness validate`)* |
@@ -304,9 +305,10 @@ go mod verify
 go vet -mod=vendor ./...
 go test -mod=vendor -race -cover ./...
 ./hardness lint --strict
+bash scripts/docker-e2e.sh                # end-to-end fix + rollback across Ubuntu, Debian, Rocky (requires Docker)
 ```
 
-GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `go mod verify`, `go build -mod=vendor`, `go vet`, `gofmt -l`, `go test -mod=vendor -race -cover ./...`, `./hardness lint --strict`, `./hardness list`, JSON/JSONL output checks, a missing-`sshd` `SKIP` smoke test, and `sudo ./hardness fix --all --dry-run` on every push and pull request to `main`. Tag pushes matching `v*` trigger [.github/workflows/release.yml](.github/workflows/release.yml) to build static `linux/amd64` and `linux/arm64` archives with `checksums.txt` and publish a GitHub Release.
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `go mod verify`, `go build -mod=vendor`, `go vet`, `gofmt -l`, `go test -mod=vendor -race -cover ./...`, `./hardness lint --strict`, `./hardness list`, JSON/JSONL output checks, a missing-`sshd` `SKIP` smoke test, and `sudo ./hardness fix --all --dry-run` on every push and pull request to `main`. Multi-distro container tests ([.github/workflows/docker-e2e.yml](.github/workflows/docker-e2e.yml)) run full end-to-end `audit` → `fix` → `rollback` cycles in `ubuntu:24.04`, `debian:12`, and `rockylinux:9`. Tag pushes matching `v*` trigger [.github/workflows/release.yml](.github/workflows/release.yml) to build static `linux/amd64` and `linux/arm64` archives with `checksums.txt` and publish a GitHub Release.
 
 ---
 
