@@ -289,10 +289,10 @@ examples:
 
 | Command | Key Flags |
 |---|---|
-| `hardness audit` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`/`--exclude-tags`, `-s`/`--severity`, `--severity-min`, `--id`, `--category`/`--type`, `--json`, `--jsonl`, `--verbose`, `--silent`, `-nc`/`--no-color` |
+| `hardness audit` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`/`--exclude-tags`, `-s`/`--severity`, `--severity-min`, `--id`, `--category`/`--type`, `--json`, `--jsonl`, `--verbose`, `--silent`, `--no-banner`, `-nc`/`--no-color` |
 | `hardness fix` | `--id`, `--all`, `--include-high-risk`, `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--dry-run`, `--yes`/`-y`, `--data-dir`, `--no-banner`, `--silent`, `-nc` |
 | `hardness rollback` | `--run`, `--last`, `--id`, `-t`/`--templates`, `--rules-dir`, `--data-dir`, `--force` |
-| `hardness list` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--id`, `--category`/`--type`, `-tl`, `--json`, `--jsonl`, `-nc` |
+| `hardness list` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--id`, `--category`/`--type`, `-tl`, `--json`, `--jsonl`, `--no-banner`, `-nc` |
 | `hardness lint` | `-t`/`--templates`, `--rules-dir`, `--strict`, `--silent` *(alias: `hardness validate`)* |
 | `hardness banner` | `-nc`/`--no-color` |
 

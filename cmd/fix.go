@@ -59,6 +59,8 @@ Audit-only and not-applicable (SKIP) templates are skipped automatically.`)
 		return err
 	}
 
+	banner.PrintInteractive(os.Stdout, report.UseColor(noColor), *silentFlag || *noBannerFlag)
+
 	dataDir := paths.DataDir(*dataDirFlag)
 	if !*dryRunFlag {
 		if err := paths.EnsureDir(dataDir); err != nil {

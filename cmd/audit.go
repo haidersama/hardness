@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/haidersama/hardness/internal/actions"
+	"github.com/haidersama/hardness/internal/banner"
 	"github.com/haidersama/hardness/internal/engine"
 	"github.com/haidersama/hardness/internal/report"
 )
@@ -20,6 +21,7 @@ func Audit(args []string) error {
 	jsonlFlag := fs.Bool("jsonl", false, "output one JSON object per line (Nuclei-style)")
 	silentFlag := fs.Bool("silent", false, "only print failing/errored checks and omit the summary")
 	verboseFlag := fs.Bool("verbose", false, "print technical detail lines under each check")
+	noBannerFlag := fs.Bool("no-banner", false, "skip printing the startup banner")
 	var noColor bool
 	bindColorFlag(fs, &noColor)
 
@@ -41,6 +43,8 @@ templates/fix) and reports pass/fail/skip. Never modifies the system.`)
 	if err != nil {
 		return err
 	}
+
+	banner.PrintInteractive(os.Stdout, report.UseColor(noColor), *silentFlag || *noBannerFlag || *jsonFlag || *jsonlFlag)
 
 	results := engine.RunAudit(filtered)
 

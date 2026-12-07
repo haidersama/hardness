@@ -1,7 +1,7 @@
-// Package banner draws hardness's terminal art: a static logo for
-// help/version output, and a short hammer-forges-server animation played
-// once at the start of a real `fix` run (never during audit or dry-run —
-// nothing is actually being "forged" in those cases).
+// Package banner draws hardness's terminal art: a static forge emblem and
+// wordmark for help/version/interactive CLI runs, and a short hammer-forges-server
+// animation played once at the start of a real `fix` run (never during audit or
+// dry-run — nothing is actually being "forged" in those cases).
 package banner
 
 import (
@@ -21,28 +21,121 @@ const (
 	green  = "\x1b[32m"
 )
 
-// Static is hardness's logo, shown by `hardness help`/`hardness version`.
+type logoLine struct {
+	frameL string
+	steel  string
+	spark  string
+	tail   string
+	frameR string
+	word   string
+	isDiv  bool
+	isTag  bool
+}
+
+var staticLogo = []logoLine{
+	{
+		frameL: "  ╭─────────────────────╮  ",
+		word:   " _                    _",
+	},
+	{
+		frameL: "  │",
+		steel:  "      ▄▄▄▄        ",
+		spark:  ".",
+		tail:   "  ",
+		frameR: "│  ",
+		word:   "| |                  | |",
+	},
+	{
+		frameL: "  │",
+		steel:  "     ▐████▌═════o ",
+		spark:  "*",
+		tail:   "  ",
+		frameR: "│  ",
+		word:   "| |__   __ _ _ __ __| |_ __   ___  ___ ___",
+	},
+	{
+		frameL: "  │",
+		steel:  "  ▀▀███████████",
+		spark:  "▓ \\|/",
+		tail:   " ",
+		frameR: "│  ",
+		word:   `| '_ \ / _' | '__/ _' | '_ \ / _ \/ __/ __|`,
+	},
+	{
+		frameL: "  │",
+		steel:  "     ▀████████▀      ",
+		frameR: "│  ",
+		word:   `| | | | (_| | | | (_| | | | |  __/\__ \__ \`,
+	},
+	{
+		frameL: "  │",
+		steel:  "       ▐████▌        ",
+		frameR: "│  ",
+		word:   `|_| |_|\__,_|_|  \__,_|_| |_|\___||___/___/`,
+	},
+	{
+		frameL: "  │",
+		steel:  "     ▄████████▄      ",
+		frameR: "│  ",
+		word:   "───────────────────────────────────────────",
+		isDiv:  true,
+	},
+	{
+		frameL: "  ╰─────────────────────╯  ",
+		word:   "forge your servers hardened",
+		isTag:  true,
+	},
+}
+
+// Static is hardness's logo, shown by `hardness help`, `hardness banner`,
+// and interactive terminal sessions.
 func Static(color bool) string {
-	lines := []string{
-		`      _                    _                     `,
-		`     | |                  | |                    `,
-		`     | |__   __ _ _ __ __| |_ __   ___  ___ ___  `,
-		`     | '_ \ / _' | '__/ _' | '_ \ / _ \/ __/ __| `,
-		`     | | | | (_| | | | (_| | | | |  __/\__ \__ \ `,
-		`     |_| |_|\__,_|_|  \__,_|_| |_|\___||___/___/ `,
-		``,
-		`     forge your servers hardened`,
-	}
-	if !color {
-		return strings.Join(lines, "\n") + "\n"
-	}
 	var b strings.Builder
-	b.WriteString(orange + bold)
-	for _, l := range lines[:6] {
-		b.WriteString(l + "\n")
+	for _, r := range staticLogo {
+		if !color {
+			b.WriteString(r.frameL)
+			b.WriteString(r.steel)
+			b.WriteString(r.spark)
+			b.WriteString(r.tail)
+			b.WriteString(r.frameR)
+			b.WriteString(r.word)
+			b.WriteByte('\n')
+			continue
+		}
+
+		b.WriteString(dim + cyan + r.frameL + reset)
+		if r.steel != "" {
+			b.WriteString(bold + cyan + r.steel + reset)
+		}
+		if r.spark != "" {
+			b.WriteString(bold + orange + r.spark + reset)
+		}
+		b.WriteString(r.tail)
+		if r.frameR != "" {
+			b.WriteString(dim + cyan + r.frameR + reset)
+		}
+		switch {
+		case r.isDiv:
+			b.WriteString(dim + r.word + reset)
+		case r.isTag:
+			b.WriteString(dim + r.word + reset)
+		default:
+			b.WriteString(bold + orange + r.word + reset)
+		}
+		b.WriteByte('\n')
 	}
-	b.WriteString(reset + dim + lines[7] + reset + "\n")
 	return b.String()
+}
+
+// PrintInteractive writes Static to w followed by a blank line, only when
+// suppress is false and w is an interactive terminal (TTY). Non-TTY output,
+// JSON/JSONL modes, and --silent/--no-banner runs remain clean.
+func PrintInteractive(w io.Writer, color, suppress bool) {
+	if suppress || !isTTY(w) {
+		return
+	}
+	fmt.Fprint(w, Static(color))
+	fmt.Fprintln(w)
 }
 
 // frame is one still image of the animation, drawn top-to-bottom.
