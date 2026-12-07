@@ -1,4 +1,4 @@
-// Package lint validates hardn YAML templates for schema correctness,
+// Package lint validates hardness YAML templates for schema correctness,
 // safety invariants, metadata completeness, and inline `examples:` tests.
 package lint
 
@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"hardn/internal/actions"
-	"hardn/internal/engine"
-	"hardn/internal/rules"
+	"github.com/haidersama/hardness/internal/actions"
+	"github.com/haidersama/hardness/internal/engine"
+	"github.com/haidersama/hardness/internal/rules"
 )
 
 // Issue represents one lint error or warning tied to a template.
@@ -168,7 +168,7 @@ func checkExamples(r rules.Rule, addErr func(string)) {
 }
 
 func runExample(r rules.Rule, pathParam string, ex rules.Example) error {
-	dir, err := os.MkdirTemp("", "hardn-lint-*")
+	dir, err := os.MkdirTemp("", "hardness-lint-*")
 	if err != nil {
 		return fmt.Errorf("creating temp dir for example %q: %w", ex.Name, err)
 	}

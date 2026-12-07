@@ -1,7 +1,7 @@
 id: sysctl-kptr-restrict
 info:
   name: Kernel pointer addresses hidden from unprivileged users
-  author: hardn
+  author: hardness
   description: >
     Setting kernel.kptr_restrict >= 1 (1 hides pointers from unprivileged
     users; 2 hides them from all users including root) hides raw kernel

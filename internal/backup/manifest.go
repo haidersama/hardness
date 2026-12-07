@@ -16,8 +16,8 @@ import (
 	"sort"
 	"time"
 
-	"hardn/internal/actions"
-	"hardn/internal/paths"
+	"github.com/haidersama/hardness/internal/actions"
+	"github.com/haidersama/hardness/internal/paths"
 )
 
 // Entry records one template's fix within a run.
@@ -31,7 +31,7 @@ type Entry struct {
 	Timestamp  time.Time       `json:"timestamp"`
 }
 
-// Manifest is the full record of one `hardn fix` invocation.
+// Manifest is the full record of one `hardness fix` invocation.
 type Manifest struct {
 	RunID     string    `json:"run_id"`
 	StartedAt time.Time `json:"started_at"`

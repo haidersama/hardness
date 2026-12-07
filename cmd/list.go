@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	"hardn/internal/rules"
+	"github.com/haidersama/hardness/internal/rules"
 )
 
 type templateListJSON struct {
@@ -35,7 +35,7 @@ func List(args []string) error {
 	bindColorFlag(fs, &noColor)
 
 	fs.Usage = func() {
-		fmt.Fprintln(os.Stderr, `usage: hardn list [flags]
+		fmt.Fprintln(os.Stderr, `usage: hardness list [flags]
 
 Lists loaded templates with their ID, category (audit/fix), severity,
 trust level, and tags.`)

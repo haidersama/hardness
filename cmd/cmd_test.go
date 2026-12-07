@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"hardn/internal/backup"
-	"hardn/internal/engine"
-	"hardn/internal/rules"
+	"github.com/haidersama/hardness/internal/backup"
+	"github.com/haidersama/hardness/internal/engine"
+	"github.com/haidersama/hardness/internal/rules"
 )
 
 func TestLintAndValidate_BuiltinStrictAndCustom(t *testing.T) {

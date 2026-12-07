@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"hardn/internal/lint"
+	"github.com/haidersama/hardness/internal/lint"
 )
 
 func Lint(args []string) error {
@@ -20,7 +20,7 @@ func runLint(cmdName string, args []string) error {
 	silentFlag := fs.Bool("silent", false, "suppress per-template valid output")
 
 	fs.Usage = func() {
-		fmt.Fprintf(os.Stderr, `usage: hardn %s [flags]
+		fmt.Fprintf(os.Stderr, `usage: hardness %s [flags]
 
 Validates YAML syntax, strict schema fields, audit/fix folder rules,
 fix-requires-rollback invariants, action parameter schemas, metadata,

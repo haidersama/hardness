@@ -1,7 +1,7 @@
 id: sysctl-icmp-echo-ignore-broadcasts
 info:
   name: Broadcast ICMP requests ignored
-  author: hardn
+  author: hardness
   description: >
     Ignoring ICMP echo requests sent to broadcast/multicast addresses
     prevents the host from participating in Smurf amplification attacks.

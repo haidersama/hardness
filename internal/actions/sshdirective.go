@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"hardn/internal/sshconf"
+	"github.com/haidersama/hardness/internal/sshconf"
 )
 
 // validateSSHDConfig validates a modified sshd_config via `sshd -t -f`.
@@ -289,7 +289,7 @@ func sshDirectiveFix(p Params, dryRun bool) FixResult {
 				inserted = true
 			}
 			if toComment[i] && keyRE.MatchString(l) {
-				newLines = append(newLines, "# "+l+"  # disabled by hardn")
+				newLines = append(newLines, "# "+l+"  # disabled by hardness")
 			} else {
 				newLines = append(newLines, l)
 			}

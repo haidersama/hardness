@@ -1,7 +1,7 @@
 id: ssh-client-alive-count-max
 info:
   name: SSH ClientAliveCountMax set to 3 or fewer
-  author: hardn
+  author: hardness
   description: >
     Limits how many unanswered ClientAliveInterval keepalive messages sshd
     sends before terminating an unresponsive SSH session. Higher limits

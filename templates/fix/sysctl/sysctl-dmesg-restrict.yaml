@@ -1,7 +1,7 @@
 id: sysctl-dmesg-restrict
 info:
   name: Unprivileged dmesg kernel log access restricted
-  author: hardn
+  author: hardness
   description: >
     Restricting dmesg prevents unprivileged local users from reading
     kernel ring-buffer messages that may expose memory addresses or hardware

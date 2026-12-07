@@ -1,7 +1,7 @@
 id: auth-uid-zero-root-only
 info:
   name: Only root account has UID 0
-  author: hardn
+  author: hardness
   description: >
     Any account with UID 0 has full superuser privileges regardless of its
     username. An attacker or backdoor adding a second UID 0 user (e.g. 'toor')

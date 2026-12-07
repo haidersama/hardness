@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"hardn/internal/rules"
+	"github.com/haidersama/hardness/internal/rules"
 )
 
 func TestBuiltinTemplatesLint(t *testing.T) {

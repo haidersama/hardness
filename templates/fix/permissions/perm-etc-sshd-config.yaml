@@ -1,7 +1,7 @@
 id: perm-etc-sshd-config
 info:
   name: /etc/ssh/sshd_config permissions
-  author: hardn
+  author: hardness
   description: >
     /etc/ssh/sshd_config controls remote SSH daemon access policy and
     should be owned by root:root with mode 0600 or stricter so unprivileged

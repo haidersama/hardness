@@ -1,7 +1,7 @@
 id: perm-etc-passwd
 info:
   name: /etc/passwd permissions
-  author: hardn
+  author: hardness
   description: >
     /etc/passwd should be world-readable (many tools depend on that) but
     only root-writable. A world- or group-writable /etc/passwd is a

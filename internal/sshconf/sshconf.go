@@ -17,7 +17,7 @@ import (
 
 const maxIncludeDepth = 16 // same limit as OpenSSH
 
-// Defaults are OpenSSH's built-in values for the keywords hardn checks.
+// Defaults are OpenSSH's built-in values for the keywords hardness checks.
 // Keys are lowercase. Values are already normalized (see Normalize).
 var Defaults = map[string]string{
 	"permitrootlogin":                 "prohibit-password",
@@ -166,7 +166,7 @@ func (c *Config) Occurrences(keyword string) []Occurrence {
 
 // Effective is the value sshd would use for keyword. If it is never set,
 // the OpenSSH default is returned with IsDefault=true. Known=false means
-// the keyword is unset and hardn has no default recorded for it.
+// the keyword is unset and hardness has no default recorded for it.
 type Effective struct {
 	Value     string
 	Source    *Occurrence

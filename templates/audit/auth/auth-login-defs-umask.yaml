@@ -1,7 +1,7 @@
 id: auth-login-defs-umask
 info:
   name: Default user umask in /etc/login.defs covers 027
-  author: hardn
+  author: hardness
   description: >
     A restrictive default UMASK (027, 0027, 037, or 077) prevents newly
     created user files and directories from being world-readable or

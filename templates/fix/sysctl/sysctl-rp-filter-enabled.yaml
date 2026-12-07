@@ -1,7 +1,7 @@
 id: sysctl-rp-filter-enabled
 info:
   name: Reverse path filtering enabled
-  author: hardn
+  author: hardness
   description: >
     Strict reverse path filtering drops incoming packets whose source
     address is not reachable via the interface on which they arrived,

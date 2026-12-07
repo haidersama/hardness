@@ -10,8 +10,8 @@ import (
 	"runtime"
 	"strings"
 
-	"hardn/internal/actions"
-	"hardn/internal/rules"
+	"github.com/haidersama/hardness/internal/actions"
+	"github.com/haidersama/hardness/internal/rules"
 )
 
 // AuditResult pairs a loaded template with its detect outcome, for reporting.
@@ -72,7 +72,7 @@ func matchesOS(allowed []string, current string) bool {
 }
 
 // DetectWithParams runs an action's Detect directly with custom params (used
-// by `hardn lint` when running `examples:` against temp files).
+// by `hardness lint` when running `examples:` against temp files).
 func DetectWithParams(actionType string, params actions.Params) actions.DetectResult {
 	act, ok := actions.Lookup(actionType)
 	if !ok {

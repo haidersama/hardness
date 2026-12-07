@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 
-	"hardn/internal/actions"
-	"hardn/internal/engine"
-	"hardn/internal/report"
+	"github.com/haidersama/hardness/internal/actions"
+	"github.com/haidersama/hardness/internal/engine"
+	"github.com/haidersama/hardness/internal/report"
 )
 
 func Audit(args []string) error {
@@ -24,7 +24,7 @@ func Audit(args []string) error {
 	bindColorFlag(fs, &noColor)
 
 	fs.Usage = func() {
-		fmt.Fprintln(os.Stderr, `usage: hardn audit [flags]
+		fmt.Fprintln(os.Stderr, `usage: hardness audit [flags]
 
 Runs every matching template's detect step (from templates/audit and
 templates/fix) and reports pass/fail/skip. Never modifies the system.`)

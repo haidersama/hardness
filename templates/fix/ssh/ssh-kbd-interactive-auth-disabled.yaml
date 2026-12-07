@@ -1,7 +1,7 @@
 id: ssh-kbd-interactive-auth-disabled
 info:
   name: SSH keyboard-interactive authentication disabled
-  author: hardn
+  author: hardness
   description: >
     Disables KbdInteractiveAuthentication (PAM password/challenge-response
     fallback). Even when PasswordAuthentication is set to "no", leaving

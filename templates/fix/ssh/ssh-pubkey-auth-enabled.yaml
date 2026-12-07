@@ -1,7 +1,7 @@
 id: ssh-pubkey-auth-enabled
 info:
   name: SSH public-key authentication enabled
-  author: hardn
+  author: hardness
   description: >
     Ensures PubkeyAuthentication is enabled so asymmetric key-based logins
     remain available and cannot be silently disabled by drop-in overrides

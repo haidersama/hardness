@@ -20,7 +20,7 @@ jobs:
         run: go mod verify
 
       - name: Build
-        run: go build -mod=vendor -o hardn .
+        run: go build -mod=vendor -o hardness .
 
       - name: Vet
         run: go vet -mod=vendor ./...
@@ -39,8 +39,8 @@ jobs:
 
       - name: Strict template lint + examples check
         run: |
-          ./hardn lint --strict
-          ./hardn list
+          ./hardness lint --strict
+          ./hardness list
 
   smoke-test:
     runs-on: ubuntu-latest
@@ -52,15 +52,15 @@ jobs:
           go-version: "1.22"
           cache: true
       - name: Build
-        run: go build -mod=vendor -o hardn .
+        run: go build -mod=vendor -o hardness .
       - name: Audit runs and produces valid JSON and JSONL
         run: |
           rc=0
-          ./hardn audit --json > /tmp/audit.json || rc=$?
+          ./hardness audit --json > /tmp/audit.json || rc=$?
           test "$rc" -le 1
           python3 -m json.tool < /tmp/audit.json > /dev/null
           rc=0
-          ./hardn audit -jsonl > /tmp/audit.jsonl || rc=$?
+          ./hardness audit -jsonl > /tmp/audit.jsonl || rc=$?
           test "$rc" -le 1
           head -n 1 /tmp/audit.jsonl | python3 -m json.tool > /dev/null
       - name: Missing sshd config reports skip (not error) and exits 0
@@ -82,7 +82,7 @@ jobs:
             desired: "no"
             config_path: /tmp/definitely-missing-sshd_config
           EOF
-          ./hardn audit -t /tmp/no-sshd-test.yaml
-          ./hardn audit -t /tmp/no-sshd-test.yaml --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d[0]["status"]=="skip", d'
+          ./hardness audit -t /tmp/no-sshd-test.yaml
+          ./hardness audit -t /tmp/no-sshd-test.yaml --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d[0]["status"]=="skip", d'
       - name: Dry-run fix touches nothing unexpected
-        run: sudo ./hardn fix --all --dry-run
+        run: sudo ./hardness fix --all --dry-run

@@ -44,7 +44,7 @@ func TestSysctlProcAndPersistPath(t *testing.T) {
 	if got := sysctlProcPath("net.ipv4.ip_forward"); filepath.ToSlash(got) != "/proc/sys/net/ipv4/ip_forward" {
 		t.Fatalf("got %q", got)
 	}
-	if got := sysctlPersistPath("net.ipv4.ip_forward"); filepath.ToSlash(got) != "/etc/sysctl.d/99-hardn-net_ipv4_ip_forward.conf" {
+	if got := sysctlPersistPath("net.ipv4.ip_forward"); filepath.ToSlash(got) != "/etc/sysctl.d/99-hardness-net_ipv4_ip_forward.conf" {
 		t.Fatalf("got %q", got)
 	}
 }
@@ -89,7 +89,7 @@ func TestSysctl_GeOpFixRollbackAndTamperCheck(t *testing.T) {
 		t.Fatalf("expected live value 1, got %q", live)
 	}
 
-	persistPath := filepath.Join(persistDir, "99-hardn-kernel_kptr_restrict.conf")
+	persistPath := filepath.Join(persistDir, "99-hardness-kernel_kptr_restrict.conf")
 	if _, err := os.Stat(persistPath); err != nil {
 		t.Fatalf("expected persist file %s: %v", persistPath, err)
 	}

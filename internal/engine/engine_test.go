@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"hardn/internal/actions"
-	"hardn/internal/rules"
+	"github.com/haidersama/hardness/internal/actions"
+	"github.com/haidersama/hardness/internal/rules"
 )
 
 func TestValidateRule_BuiltinTemplatesPass(t *testing.T) {

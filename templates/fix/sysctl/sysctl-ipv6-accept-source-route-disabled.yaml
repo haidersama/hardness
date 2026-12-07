@@ -1,7 +1,7 @@
 id: sysctl-ipv6-accept-source-route-disabled
 info:
   name: Source routed IPv6 packets not accepted
-  author: hardn
+  author: hardness
   description: >
     Source routing lets a sender dictate the path IPv6 packets take through
     the network, bypassing routing controls. Enforces 0 on both all and

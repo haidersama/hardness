@@ -1,7 +1,7 @@
 id: ssh-hostbased-auth-disabled
 info:
   name: SSH host-based authentication disabled
-  author: hardn
+  author: hardness
   description: >
     Disables host-based authentication (.rhosts / /etc/hosts.equiv trust)
     over SSH so client host identity alone cannot grant login access.

@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"os"
 
-	"hardn/internal/actions"
-	"hardn/internal/backup"
-	"hardn/internal/engine"
-	"hardn/internal/paths"
-	"hardn/internal/rules"
+	"github.com/haidersama/hardness/internal/actions"
+	"github.com/haidersama/hardness/internal/backup"
+	"github.com/haidersama/hardness/internal/engine"
+	"github.com/haidersama/hardness/internal/paths"
+	"github.com/haidersama/hardness/internal/rules"
 )
 
 func Rollback(args []string) error {
@@ -17,14 +17,14 @@ func Rollback(args []string) error {
 	var tf templateFlags
 	tf.registerPaths(fs)
 
-	runFlag := fs.String("run", "", "run ID to roll back (see 'hardn fix' output, or use --last)")
+	runFlag := fs.String("run", "", "run ID to roll back (see 'hardness fix' output, or use --last)")
 	lastFlag := fs.Bool("last", false, "roll back the most recent fix run")
 	idFlag := fs.String("id", "", "comma-separated template IDs to roll back (default: every template in the run)")
 	dataDirFlag := fs.String("data-dir", "", "override where run manifests are stored")
 	forceFlag := fs.Bool("force", false, "overwrite target files even if they changed since the fix was applied")
 
 	fs.Usage = func() {
-		fmt.Fprintln(os.Stderr, `usage: hardn rollback (--run <id> | --last) [--id <template-id>,...] [flags]
+		fmt.Fprintln(os.Stderr, `usage: hardness rollback (--run <id> | --last) [--id <template-id>,...] [flags]
 
 Restores whatever a fix run changed, using the exact backup data
 recorded at fix time. Rolls back in reverse order of application.`)
@@ -38,7 +38,7 @@ recorded at fix time. Rolls back in reverse order of application.`)
 	}
 
 	if *runFlag == "" && !*lastFlag {
-		return fmt.Errorf("specify --run <run-id> or --last (see 'hardn rollback -h')")
+		return fmt.Errorf("specify --run <run-id> or --last (see 'hardness rollback -h')")
 	}
 
 	dataDir := paths.DataDir(*dataDirFlag)

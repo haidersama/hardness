@@ -1,7 +1,7 @@
 id: ssh-ignore-rhosts-enabled
 info:
   name: SSH IgnoreRhosts enabled
-  author: hardn
+  author: hardness
   description: >
     Ensures .rhosts and .shosts files are not used during SSH
     host-based authentication, preventing users from trusting remote hosts

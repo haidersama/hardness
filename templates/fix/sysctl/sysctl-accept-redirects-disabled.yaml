@@ -1,7 +1,7 @@
 id: sysctl-accept-redirects-disabled
 info:
   name: ICMP redirects not accepted
-  author: hardn
+  author: hardness
   description: >
     ICMP redirect messages can be abused by attackers on the local network
     to alter routing tables and intercept or redirect traffic. Enforces 0

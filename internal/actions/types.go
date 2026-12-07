@@ -170,7 +170,7 @@ var CommonParams = []ParamSpec{
 }
 
 // Action bundles an action type's capabilities, parameter schema, and
-// optional PathParam (used by `hardn lint` to run self-test `examples`).
+// optional PathParam (used by `hardness lint` to run self-test `examples`).
 type Action struct {
 	Detect    func(p Params) DetectResult
 	Fix       func(p Params, dryRun bool) FixResult

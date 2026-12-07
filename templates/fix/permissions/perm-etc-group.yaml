@@ -1,7 +1,7 @@
 id: perm-etc-group
 info:
   name: /etc/group permissions
-  author: hardn
+  author: hardness
   description: >
     /etc/group must be world-readable so utilities can map GIDs to names,
     but writable only by root to prevent unauthorized group membership edits.

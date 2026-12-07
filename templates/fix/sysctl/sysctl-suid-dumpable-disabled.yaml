@@ -1,7 +1,7 @@
 id: sysctl-suid-dumpable-disabled
 info:
   name: Core dumps disabled for SUID/privileged programs
-  author: hardn
+  author: hardness
   description: >
     Setting fs.suid_dumpable = 0 ensures setuid binaries do not write core
     dumps containing privileged memory contents to disk.

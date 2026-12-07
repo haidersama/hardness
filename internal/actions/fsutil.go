@@ -22,7 +22,7 @@ func atomicWrite(path string, data []byte, mode os.FileMode) error {
 	if real, err := filepath.EvalSymlinks(path); err == nil {
 		path = real
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".hardn-*")
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".hardness-*")
 	if err != nil {
 		return err
 	}
@@ -56,7 +56,7 @@ func atomicWrite(path string, data []byte, mode os.FileMode) error {
 
 // fileSnap records one file's state before a fix, plus a hash of what the fix
 // wrote, so rollback can (a) restore the original exactly and (b) refuse to
-// clobber edits somebody made after hardn ran.
+// clobber edits somebody made after hardness ran.
 type fileSnap struct {
 	Path     string `json:"path"`
 	Existed  bool   `json:"existed"`
@@ -102,7 +102,7 @@ func decodeSnaps(b Backup) ([]fileSnap, error) {
 }
 
 // restoreSnaps puts every file back. Unless force is set it first checks that
-// no file changed since hardn wrote it, and refuses (touching nothing) if one
+// no file changed since hardness wrote it, and refuses (touching nothing) if one
 // did.
 func restoreSnaps(snaps []fileSnap, force bool) error {
 	if !force {
@@ -112,7 +112,7 @@ func restoreSnaps(snaps []fileSnap, force bool) error {
 			switch {
 			case err == nil:
 				if s.AfterSHA != "" && sha(cur) != s.AfterSHA {
-					problems = append(problems, s.Path+" was modified after hardn changed it")
+					problems = append(problems, s.Path+" was modified after hardness changed it")
 				}
 			case os.IsNotExist(err):
 			default:

@@ -18,7 +18,7 @@ var (
 )
 
 // sysctl audits and fixes one or more Linux kernel parameters via /proc/sys
-// and persists changes atomically under /etc/sysctl.d/99-hardn-*.conf.
+// and persists changes atomically under /etc/sysctl.d/99-hardness-*.conf.
 // Supports comparison operators (eq, le, ge, between, in) and fix_value.
 func init() {
 	Register("sysctl", Action{
@@ -178,7 +178,7 @@ func sysctlProcPath(key string) string {
 
 func sysctlPersistPath(key string) string {
 	safe := strings.ReplaceAll(key, ".", "_")
-	return filepath.Join(sysctlPersistDir, "99-hardn-"+safe+".conf")
+	return filepath.Join(sysctlPersistDir, "99-hardness-"+safe+".conf")
 }
 
 func readSysctl(key string) (string, error) {
@@ -326,7 +326,7 @@ func sysctlFix(p Params, dryRun bool) FixResult {
 			_ = restoreSysctlEntries(entries, true)
 			return FixResult{Message: fmt.Sprintf("creating %s: %v", filepath.Dir(c.persistPath), err)}
 		}
-		content := fmt.Sprintf("# managed by hardn -- do not edit by hand, run `hardn rollback` instead\n%s = %s\n", c.key, spec.fixValue)
+		content := fmt.Sprintf("# managed by hardness -- do not edit by hand, run `hardness rollback` instead\n%s = %s\n", c.key, spec.fixValue)
 		if err := atomicWrite(c.persistPath, []byte(content), os.FileMode(c.persistMode)); err != nil {
 			_ = os.WriteFile(sysctlProcPath(c.key), []byte(c.prevLive+"\n"), 0644)
 			_ = restoreSysctlEntries(entries, true)
@@ -444,7 +444,7 @@ func restoreSysctlEntries(entries []sysctlBackupEntry, force bool) error {
 			switch {
 			case err == nil:
 				if sha(cur) != e.PersistAfterSHA {
-					problems = append(problems, e.PersistPath+" was modified after hardn changed it")
+					problems = append(problems, e.PersistPath+" was modified after hardness changed it")
 				}
 			case os.IsNotExist(err):
 			default:

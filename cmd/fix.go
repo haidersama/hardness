@@ -8,13 +8,13 @@ import (
 	"strings"
 	"time"
 
-	"hardn/internal/actions"
-	"hardn/internal/backup"
-	"hardn/internal/banner"
-	"hardn/internal/engine"
-	"hardn/internal/paths"
-	"hardn/internal/report"
-	"hardn/internal/rules"
+	"github.com/haidersama/hardness/internal/actions"
+	"github.com/haidersama/hardness/internal/backup"
+	"github.com/haidersama/hardness/internal/banner"
+	"github.com/haidersama/hardness/internal/engine"
+	"github.com/haidersama/hardness/internal/paths"
+	"github.com/haidersama/hardness/internal/report"
+	"github.com/haidersama/hardness/internal/rules"
 )
 
 func Fix(args []string) error {
@@ -28,14 +28,14 @@ func Fix(args []string) error {
 	var yesFlag bool
 	fs.BoolVar(&yesFlag, "yes", false, "don't ask for confirmation before each fix (still skips already-passing templates)")
 	fs.BoolVar(&yesFlag, "y", false, "alias for --yes")
-	dataDirFlag := fs.String("data-dir", "", "override where run manifests are stored (default: /var/lib/hardn or ~/.local/share/hardn)")
+	dataDirFlag := fs.String("data-dir", "", "override where run manifests are stored (default: /var/lib/hardness or ~/.local/share/hardness)")
 	var noColor bool
 	bindColorFlag(fs, &noColor)
 	noBannerFlag := fs.Bool("no-banner", false, "skip the forging animation even if color is enabled")
 	silentFlag := fs.Bool("silent", false, "suppress non-essential status lines (OK/SKIP/banner)")
 
 	fs.Usage = func() {
-		fmt.Fprintln(os.Stderr, `usage: hardn fix (--id <id>[,<id>...] | --all | -t <path>) [flags]
+		fmt.Fprintln(os.Stderr, `usage: hardness fix (--id <id>[,<id>...] | --all | -t <path>) [flags]
 
 Runs detect first; for every fixable template currently failing, applies
 its fix, verifies compliance afterward, and records a rollback entry.
@@ -50,7 +50,7 @@ Audit-only and not-applicable (SKIP) templates are skipped automatically.`)
 	}
 
 	if tf.ids == "" && !*allFlag && tf.templates == "" {
-		return fmt.Errorf("specify --id <template-id>, -t <path>, or --all (see 'hardn fix -h')")
+		return fmt.Errorf("specify --id <template-id>, -t <path>, or --all (see 'hardness fix -h')")
 	}
 
 	candidates, err := tf.loadAndFilter()
@@ -146,7 +146,7 @@ Audit-only and not-applicable (SKIP) templates are skipped automatically.`)
 				banner.PlayForge(os.Stdout, report.UseColor(noColor))
 			}
 			if !*silentFlag {
-				fmt.Printf("Run ID: %s (rollback with: hardn rollback --run %s)\n", manifest.RunID, manifest.RunID)
+				fmt.Printf("Run ID: %s (rollback with: hardness rollback --run %s)\n", manifest.RunID, manifest.RunID)
 			}
 		}
 

@@ -136,7 +136,7 @@ func fileSetLineFix(p Params, dryRun bool) FixResult {
 
 	newLines := append([]string(nil), lines...)
 	for _, i := range matches {
-		newLines[i] = "# " + newLines[i] + "  # disabled by hardn"
+		newLines[i] = "# " + newLines[i] + "  # disabled by hardness"
 	}
 	newLines = append(newLines, desired)
 	newContent := joinLines(newLines)

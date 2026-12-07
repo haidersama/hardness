@@ -1,7 +1,7 @@
 id: sysctl-send-redirects-disabled
 info:
   name: ICMP packet redirect sending disabled
-  author: hardn
+  author: hardness
   description: >
     A host that is not acting as a router has no reason to send ICMP
     redirect messages to other systems on the network. Enforces 0 on both

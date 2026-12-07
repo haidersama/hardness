@@ -1,7 +1,7 @@
 id: perm-etc-shadow
 info:
   name: /etc/shadow permissions
-  author: hardn
+  author: hardness
   description: >
     /etc/shadow holds password hashes. World- or group-readable shadow
     files are a straight line to offline password cracking for any local

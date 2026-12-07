@@ -183,7 +183,7 @@ func TestFilePermission_GroupListAndIfMissing(t *testing.T) {
 
 	if runtime.GOOS != "windows" {
 		// First entry does not exist; second matches current group GID -> PASS.
-		p := Params{"path": path, "max_mode": "0640", "group": []interface{}{"nonexistent-hardn-grp", strconv.Itoa(curGID)}}
+		p := Params{"path": path, "max_mode": "0640", "group": []interface{}{"nonexistent-hardness-grp", strconv.Itoa(curGID)}}
 		if res := filePermDetect(p); res.Status != StatusPass {
 			t.Fatalf("expected PASS with fallback group, got %+v", res)
 		}

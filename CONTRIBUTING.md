@@ -1,4 +1,4 @@
-# Contributing to `hardn`
+# Contributing to `hardness`
 
 Contributions—especially new hardening templates—are welcome. Please read
 [docs/TEMPLATE_GUIDE.md](docs/TEMPLATE_GUIDE.md) before writing or modifying
@@ -15,8 +15,8 @@ a template.
    gofmt -l $(find . -name '*.go' -not -path './vendor/*')
    go vet -mod=vendor ./...
    go test -mod=vendor -race ./...
-   go build -mod=vendor -o hardn .
-   ./hardn lint --strict
+   go build -mod=vendor -o hardness .
+   ./hardness lint --strict
    ```
 3. **Test fix + rollback end-to-end** on a disposable Linux VM or container before submitting a `templates/fix/` change.
 4. **Record architectural trade-offs** in [docs/DECISIONS.md](docs/DECISIONS.md) if you change engine or schema behavior.

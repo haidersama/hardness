@@ -1,7 +1,7 @@
 id: sysctl-accept-source-route-disabled
 info:
   name: Source routed IPv4 packets not accepted
-  author: hardn
+  author: hardness
   description: >
     Source routing lets a sender dictate the path packets take through the
     network, which can bypass routing controls and facilitate spoofing.

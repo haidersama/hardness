@@ -1,7 +1,7 @@
 id: sysctl-protected-hardlinks
 info:
   name: Kernel hardlink protection enabled
-  author: hardn
+  author: hardness
   description: >
     fs.protected_hardlinks = 1 prevents unprivileged users from creating
     hardlinks to files they do not own or cannot read/write, blocking

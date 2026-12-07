@@ -1,32 +1,32 @@
-# `hardn`
+# `hardness`
 
 > **Template-driven Linux server hardening — audit, fix, and roll back with one static binary.**
 
 > [!NOTE]
-> **Beta status (`v0.1.0`):** `hardn` is currently in **beta**. Core engine safety checks, `audit`, `fix`, `rollback`, and `lint --strict` are tested, while new templates and platform coverage are still actively evolving. Always run `--dry-run` first and test fixes in a non-production environment before applying them to production servers.
+> **Beta status (`v0.1.0`):** `hardness` is currently in **beta**. Core engine safety checks, `audit`, `fix`, `rollback`, and `lint --strict` are tested, while new templates and platform coverage are still actively evolving. Always run `--dry-run` first and test fixes in a non-production environment before applying them to production servers.
 
-`hardn` checks Linux hosts against reviewable, Nuclei-style YAML templates (`templates/audit/` + `templates/fix/`), applies surgical fixes **without running arbitrary shell commands**, verifies compliance immediately after every change, and records atomic rollback snapshots so any fix can be undone cleanly.
+`hardness` checks Linux hosts against reviewable, Nuclei-style YAML templates (`templates/audit/` + `templates/fix/`), applies surgical fixes **without running arbitrary shell commands**, verifies compliance immediately after every change, and records atomic rollback snapshots so any fix can be undone cleanly.
 
 ---
 
-## Why `hardn`?
+## Why `hardness`?
 
 | Approach | Finds gaps | Fixes gaps | Safe rollback | Zero runtime deps |
 |---|---|---|---|---|
 | **Audit scanners** (e.g. Lynis) | ✅ | ❌ | ❌ | Sometimes |
 | **Config management** (e.g. Ansible) | ✅ | ✅ | Manual | ❌ (Python + SSH + playbooks) |
 | **Ad-hoc hardening bash scripts** | Fragile | Destructive | ❌ | ✅ |
-| **`hardn`** | ✅ | ✅ | ✅ Automatic & manual | ✅ Single Go binary (`vendor/` included) |
+| **`hardness`** | ✅ | ✅ | ✅ Automatic & manual | ✅ Single Go binary (`vendor/` included) |
 
-### What makes `hardn` safe to run on real servers
+### What makes `hardness` safe to run on real servers
 1. **No arbitrary shell execution.** Templates can only invoke 7 narrow, typed Go actions (`file-grep`, `config-value`, `passwd-check`, `file-set-line`, `ssh-directive`, `file-permission`, `sysctl`). The only external binary ever called is fixed-argument `sshd -t -f` config validation (never via a shell).
-2. **Every fix requires a rollback.** Enforced at template load time and by `hardn lint --strict`—a template with `fix` and no matching `rollback` fails to load.
+2. **Every fix requires a rollback.** Enforced at template load time and by `hardness lint --strict`—a template with `fix` and no matching `rollback` fails to load.
 3. **Never weakens an already-stricter configuration.**
    - `ssh-directive` supports `op: le | ge | between | in` (so `MaxAuthTries 3` stays `3`, never downgraded to `4`).
    - `file-permission` supports 12-bit POSIX `max_mode` (`07777` including SUID/SGID/sticky) and principal lists like `group: [shadow, root]` (so RHEL `/etc/shadow` at `0000 root:root` stays `0000`, never loosened to `0640`).
    - `config-value` supports `mask_covers` (so `UMASK 077` or `0027` passes `027`) and `sysctl` supports `op: ge` (so `kernel.kptr_restrict = 2` is not downgraded to `1`).
 4. **Never deletes config lines & handles real `sshd` semantics.** `sshconf` parses `Include` globs, honors first-obtained-value-wins, excludes `Match` blocks from global scope, falls back to OpenSSH defaults, inserts new directives **before** the first `Match` block, comments out conflicts instead of deleting them, and validates with `sshd -t -f` before keeping the edit.
-5. **Post-fix verification & auto-revert.** After every applied fix, `hardn fix` re-runs `detect`. If the check does not report `PASS`, it automatically rolls back and marks the manifest entry `reverted: true`.
+5. **Post-fix verification & auto-revert.** After every applied fix, `hardness fix` re-runs `detect`. If the check does not report `PASS`, it automatically rolls back and marks the manifest entry `reverted: true`.
 6. **Atomic writes & tamper-protected rollback.** Writes use temp file + `fsync` + `rename`, backups store SHA-256 hashes (`AfterSHA`) and post-fix permission state, and `rollback` refuses to clobber files edited manually afterward unless `--force` is passed.
 7. **Not-applicable checks report `SKIP`, not `ERROR`.** Services or files absent on minimal hosts (`sshd`, `cron`, `gshadow`, IPv6 sysctls) report `SKIP` and never break CI exit codes.
 
@@ -34,24 +34,28 @@
 
 ## Quick Start
 
-### Build from source (offline-ready)
+### Install or build from source (offline-ready)
 
-Requires **Go 1.22+**. Its only external dependency (`gopkg.in/yaml.v3`) is vendored in [vendor/](vendor/), so builds require zero network access:
+Requires **Go 1.22+**. Its only external dependency (`gopkg.in/yaml.v3`) is vendored in [vendor/](vendor/), so local builds require zero network access:
 
 ```bash
-git clone https://github.com/haidersama/hardn.git
-cd hardn
-go build -mod=vendor -o hardn .
+# Option 1: Install directly with Go
+go install github.com/haidersama/hardness@latest
+
+# Option 2: Clone and build offline using vendored deps
+git clone https://github.com/haidersama/hardness.git
+cd hardness
+go build -mod=vendor -o hardness .
 ```
 
 ### Run an audit (read-only)
 
 ```bash
-./hardn audit                               # human table across all 46 built-in templates
-./hardn audit --verbose                     # include technical detail under each check
-./hardn audit -tags ssh -jsonl              # Nuclei-style JSONL output for SSH checks
-./hardn audit -s critical,high              # only critical and high findings
-./hardn audit -t ./templates/audit          # only read-only audit templates
+./hardness audit                               # human table across all 46 built-in templates
+./hardness audit --verbose                     # include technical detail under each check
+./hardness audit -tags ssh -jsonl              # Nuclei-style JSONL output for SSH checks
+./hardness audit -s critical,high              # only critical and high findings
+./hardness audit -t ./templates/audit          # only read-only audit templates
 ```
 
 Example output:
@@ -66,30 +70,30 @@ SKIP   perm-etc-crontab                     fix    medium   /etc/crontab does no
 Summary: 2 passed, 1 failed, 1 skipped, 0 errored (of 4 checks)
 ```
 
-> `hardn audit` (human, `--json`, and `--jsonl`) exits `0` when all checks `PASS` or `SKIP`, and exits `1` if any check reports `FAIL` or `ERROR`—ready to use as a CI gate.
+> `hardness audit` (human, `--json`, and `--jsonl`) exits `0` when all checks `PASS` or `SKIP`, and exits `1` if any check reports `FAIL` or `ERROR`—ready to use as a CI gate.
 
 ### Preview and apply fixes safely
 
 ```bash
-sudo ./hardn fix --all -etags high-risk --dry-run   # preview changes without touching disk
-sudo ./hardn fix --id ssh-root-login-disabled       # interactive [y/N] prompt before applying
-sudo ./hardn fix --all -etags high-risk --yes       # apply non-high-risk fixes automatically
+sudo ./hardness fix --all -etags high-risk --dry-run   # preview changes without touching disk
+sudo ./hardness fix --id ssh-root-login-disabled       # interactive [y/N] prompt before applying
+sudo ./hardness fix --all -etags high-risk --yes       # apply non-high-risk fixes automatically
 ```
 
 ### Roll back any run
 
 ```bash
-sudo ./hardn rollback --last                        # undo the most recent fix run
-sudo ./hardn rollback --run 20261206-153052.120-a1b2
-sudo ./hardn rollback --last --id ssh-root-login-disabled
-sudo ./hardn rollback --last --force                # override post-fix tamper protection
+sudo ./hardness rollback --last                        # undo the most recent fix run
+sudo ./hardness rollback --run 20261206-153052.120-a1b2
+sudo ./hardness rollback --last --id ssh-root-login-disabled
+sudo ./hardness rollback --last --force                # override post-fix tamper protection
 ```
 
 ### Lint templates & run inline self-tests
 
 ```bash
-./hardn lint --strict                               # validate all 46 built-in templates + examples:
-./hardn lint --strict -t ./my-templates             # validate custom templates before deployment
+./hardness lint --strict                               # validate all 46 built-in templates + examples:
+./hardness lint --strict -t ./my-templates             # validate custom templates before deployment
 ```
 
 ---
@@ -97,7 +101,7 @@ sudo ./hardn rollback --last --force                # override post-fix tamper p
 ## Architecture
 
 ```text
-hardn/
+hardness/
 ├── main.go                     CLI dispatcher & exit-code handling
 ├── cmd/                        audit, fix, rollback, list, lint (validate alias), banner
 ├── templates/                  embedded into binary via templates/embed.go
@@ -112,7 +116,7 @@ hardn/
 │   ├── backup/                 collision-free JSON run manifests & revert tracking
 │   ├── report/                 human, JSON, and Nuclei-style JSONL formatters
 │   ├── banner/                 static logo + terminal forge animation (TTY-safe)
-│   └── paths/                  root (/var/lib/hardn) vs user (~/.local/share/hardn) state
+│   └── paths/                  root (/var/lib/hardness) vs user (~/.local/share/hardness) state
 ├── docs/
 │   ├── TEMPLATE_GUIDE.md       12-rule template authoring standard + backlog
 │   └── DECISIONS.md            architectural decision records
@@ -131,7 +135,7 @@ hardn/
 | `file-set-line` | ✅ | ✅ | ✅ | Line-oriented config enforcement (comments out conflicts, atomic write, SHA-verified rollback) |
 | `ssh-directive` | ✅ | ✅ | ✅ | Effective `sshd_config` management (`Include`, `Match`-safe insertion, OpenSSH defaults, `sshd -t -f`) |
 | `file-permission` | ✅ | ✅ | ✅ | 12-bit POSIX `mode`/`max_mode` (`07777`) and `owner`/`group` lists (rejects symlinks) |
-| `sysctl` | ✅ | ✅ | ✅ | Single (`key`) or multi (`keys`) kernel checks via `/proc/sys` + atomic `/etc/sysctl.d/99-hardn-*.conf` |
+| `sysctl` | ✅ | ✅ | ✅ | Single (`key`) or multi (`keys`) kernel checks via `/proc/sys` + atomic `/etc/sysctl.d/99-hardness-*.conf` |
 
 ---
 
@@ -145,7 +149,7 @@ Templates follow a strict, Nuclei-inspired YAML format. See [docs/TEMPLATE_GUIDE
 id: auth-login-defs-umask
 info:
   name: Default user umask in /etc/login.defs covers 027
-  author: hardn
+  author: hardness
   description: >
     A restrictive default UMASK (027, 0027, 037, or 077) prevents newly
     created user files from being world-readable or group-writable.
@@ -183,7 +187,7 @@ examples:
 id: ssh-max-auth-tries
 info:
   name: SSH MaxAuthTries set to 4 or fewer
-  author: hardn
+  author: hardness
   description: >
     Limits authentication attempts per SSH connection without weakening hosts
     configured to an even stricter value (<= 4).
@@ -268,12 +272,12 @@ examples:
 
 | Command | Key Flags |
 |---|---|
-| `hardn audit` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`/`--exclude-tags`, `-s`/`--severity`, `--severity-min`, `--id`, `--category`/`--type`, `--json`, `--jsonl`, `--verbose`, `--silent`, `-nc`/`--no-color` |
-| `hardn fix` | `--id`, `--all`, `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--dry-run`, `--yes`/`-y`, `--data-dir`, `--no-banner`, `--silent`, `-nc` |
-| `hardn rollback` | `--run`, `--last`, `--id`, `-t`/`--templates`, `--rules-dir`, `--data-dir`, `--force` |
-| `hardn list` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--id`, `--category`/`--type`, `-tl`, `--json`, `--jsonl`, `-nc` |
-| `hardn lint` | `-t`/`--templates`, `--rules-dir`, `--strict`, `--silent` *(alias: `hardn validate`)* |
-| `hardn banner` | `-nc`/`--no-color` |
+| `hardness audit` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`/`--exclude-tags`, `-s`/`--severity`, `--severity-min`, `--id`, `--category`/`--type`, `--json`, `--jsonl`, `--verbose`, `--silent`, `-nc`/`--no-color` |
+| `hardness fix` | `--id`, `--all`, `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--dry-run`, `--yes`/`-y`, `--data-dir`, `--no-banner`, `--silent`, `-nc` |
+| `hardness rollback` | `--run`, `--last`, `--id`, `-t`/`--templates`, `--rules-dir`, `--data-dir`, `--force` |
+| `hardness list` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--id`, `--category`/`--type`, `-tl`, `--json`, `--jsonl`, `-nc` |
+| `hardness lint` | `-t`/`--templates`, `--rules-dir`, `--strict`, `--silent` *(alias: `hardness validate`)* |
+| `hardness banner` | `-nc`/`--no-color` |
 
 ---
 
@@ -283,10 +287,10 @@ examples:
 go mod verify
 go vet -mod=vendor ./...
 go test -mod=vendor -race -cover ./...
-./hardn lint --strict
+./hardness lint --strict
 ```
 
-GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `go mod verify`, `go build -mod=vendor`, `go vet`, `gofmt -l`, `go test -mod=vendor -race -cover ./...`, `./hardn lint --strict`, `./hardn list`, JSON/JSONL output checks, a missing-`sshd` `SKIP` smoke test, and `sudo ./hardn fix --all --dry-run` on every push and pull request to `main`.
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `go mod verify`, `go build -mod=vendor`, `go vet`, `gofmt -l`, `go test -mod=vendor -race -cover ./...`, `./hardness lint --strict`, `./hardness list`, JSON/JSONL output checks, a missing-`sshd` `SKIP` smoke test, and `sudo ./hardness fix --all --dry-run` on every push and pull request to `main`.
 
 ---
 
@@ -294,7 +298,7 @@ GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `go m
 
 * **Linux targets only** (`/proc/sys`, POSIX permissions, `sshd_config`). Unit tests and builds also run cleanly on Windows via build tags for local development.
 * **No automatic service reloads.** SSH templates print a `post_fix_note` reminding you to reload `sshd`/`ssh` manually after verifying key access in a second terminal.
-* **No cryptographic template signing yet.** Always audit third-party templates and run `hardn lint --strict -t <dir>` before executing them.
+* **No cryptographic template signing yet.** Always audit third-party templates and run `hardness lint --strict -t <dir>` before executing them.
 
 ---
 

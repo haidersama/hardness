@@ -1,4 +1,4 @@
-// Package cmd implements hardn's subcommands.
+// Package cmd implements hardness's subcommands.
 package cmd
 
 import (
@@ -7,15 +7,15 @@ import (
 	"io"
 	"strings"
 
-	"hardn/internal/banner"
-	"hardn/internal/report"
-	"hardn/internal/rules"
+	"github.com/haidersama/hardness/internal/banner"
+	"github.com/haidersama/hardness/internal/report"
+	"github.com/haidersama/hardness/internal/rules"
 )
 
-const usageText = `hardn — template-driven Linux server hardening: audit, fix, and roll back.
+const usageText = `hardness — template-driven Linux server hardening: audit, fix, and roll back.
 
 USAGE:
-  hardn <command> [flags]
+  hardness <command> [flags]
 
 COMMANDS:
   audit       Run template detect checks against the system (read-only)
@@ -23,22 +23,22 @@ COMMANDS:
   rollback    Undo a previous fix run
   list        List loaded templates (from templates/audit and templates/fix)
   lint        Validate templates, action params, metadata, and inline examples
-  banner      Preview hardn's logo / forge animation
+  banner      Preview hardness's logo / forge animation
   version     Print the version
   help        Show this help
 
-Run 'hardn <command> -h' for flags specific to that command.
+Run 'hardness <command> -h' for flags specific to that command.
 
 EXAMPLES:
-  hardn audit                                    # run all audit + fix detect checks
-  hardn audit --verbose                          # show technical detail per check
-  hardn audit -tags ssh -jsonl                   # SSH templates in JSONL (Nuclei-style)
-  hardn audit -t ./templates/audit               # run only audit-folder templates
-  hardn fix --all -etags high-risk               # fix failing templates, skip high-risk
-  hardn fix -id ssh-root-login-disabled --dry-run
-  hardn rollback --last                          # undo the most recent fix run
-  hardn lint --strict                            # strict check + run template examples
-  hardn lint -t ./my-templates                   # lint custom templates before use
+  hardness audit                                    # run all audit + fix detect checks
+  hardness audit --verbose                          # show technical detail per check
+  hardness audit -tags ssh -jsonl                   # SSH templates in JSONL (Nuclei-style)
+  hardness audit -t ./templates/audit               # run only audit-folder templates
+  hardness fix --all -etags high-risk               # fix failing templates, skip high-risk
+  hardness fix -id ssh-root-login-disabled --dry-run
+  hardness rollback --last                          # undo the most recent fix run
+  hardness lint --strict                            # strict check + run template examples
+  hardness lint -t ./my-templates                   # lint custom templates before use
 `
 
 func PrintUsage(w io.Writer) {

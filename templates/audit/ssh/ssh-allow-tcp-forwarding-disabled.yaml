@@ -1,7 +1,7 @@
 id: ssh-allow-tcp-forwarding-disabled
 info:
   name: SSH TCP forwarding disabled (audit-only)
-  author: hardn
+  author: hardness
   description: >
     Checks whether AllowTcpForwarding is set to "no". Disabled TCP
     forwarding prevents SSH tunnels from bypassing firewall boundaries,

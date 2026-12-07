@@ -1,7 +1,7 @@
 id: sysctl-ip-forward-disabled
 info:
   name: IPv4 forwarding disabled
-  author: hardn
+  author: hardness
   description: >
     A general-purpose server has no business routing packets between
     interfaces. Leaving forwarding enabled turns a compromised host into

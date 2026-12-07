@@ -1,7 +1,7 @@
 id: auth-login-defs-pass-max-days
 info:
   name: Password maximum age is between 1 and 365 days
-  author: hardn
+  author: hardness
   description: >
     Checks /etc/login.defs to ensure PASS_MAX_DAYS is set between 1 and 365
     days so local account passwords expire periodically instead of remaining

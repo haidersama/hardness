@@ -8,7 +8,7 @@ import (
 
 func TestPaths_OverrideRunsAndEnsureDir(t *testing.T) {
 	dir := t.TempDir()
-	custom := filepath.Join(dir, "custom-hardn")
+	custom := filepath.Join(dir, "custom-hardness")
 	if got := DataDir(custom); got != custom {
 		t.Fatalf("DataDir(%q) = %q", custom, got)
 	}

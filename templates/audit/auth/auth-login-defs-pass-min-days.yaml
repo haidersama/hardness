@@ -1,7 +1,7 @@
 id: auth-login-defs-pass-min-days
 info:
   name: Password minimum days between changes is at least 1
-  author: hardn
+  author: hardness
   description: >
     Setting PASS_MIN_DAYS to at least 1 prevents users from rapidly rotating
     passwords back to a previous password to bypass password history rules.

@@ -1,7 +1,7 @@
 id: ssh-x11-forwarding-disabled
 info:
   name: SSH X11 forwarding disabled
-  author: hardn
+  author: hardness
   description: >
     Disables X11 forwarding over SSH unless explicitly needed for GUI
     applications, reducing the exposed X11 attack surface on servers.

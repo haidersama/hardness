@@ -36,7 +36,7 @@ func TestFileSetLine_FixCommentsAndAppends_RollbackRestoresExactly(t *testing.T)
 	}
 
 	got, _ := os.ReadFile(path)
-	want := "# header\n# Foo bar  # disabled by hardn\nKeep me\nFoo baz\n"
+	want := "# header\n# Foo bar  # disabled by hardness\nKeep me\nFoo baz\n"
 	if string(got) != want {
 		t.Fatalf("fix produced:\n%s\nwant:\n%s", got, want)
 	}
@@ -73,7 +73,7 @@ func TestFileSetLine_RollbackRefusesAfterExternalEdit(t *testing.T) {
 		t.Fatal("expected a backup")
 	}
 
-	// Someone else edits the file after hardn wrote it.
+	// Someone else edits the file after hardness wrote it.
 	os.WriteFile(path, []byte("Foo baz\nExtra line added by someone else\n"), 0644)
 
 	if err := fileSetLineRollback(p, *res.Backup, false); err == nil {
@@ -141,7 +141,7 @@ func TestFileSetLine_HandlesCRLFWithoutMidLineCR(t *testing.T) {
 		t.Fatalf("expected change, got %+v", res)
 	}
 	got, _ := os.ReadFile(path)
-	want := "# Foo bar  # disabled by hardn\nKeep me\nFoo baz\n"
+	want := "# Foo bar  # disabled by hardness\nKeep me\nFoo baz\n"
 	if string(got) != want {
 		t.Fatalf("unexpected CRLF-normalized output: %q want %q", got, want)
 	}

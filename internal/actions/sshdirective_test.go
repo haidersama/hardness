@@ -51,7 +51,7 @@ func TestSSHDirective_FixAcrossIncludedFile(t *testing.T) {
 
 	// The conflicting line in the drop-in must be disabled, not deleted.
 	got, _ := os.ReadFile(dropin)
-	if string(got) != "# PermitRootLogin yes  # disabled by hardn\n" {
+	if string(got) != "# PermitRootLogin yes  # disabled by hardness\n" {
 		t.Fatalf("drop-in not handled as expected: %q", got)
 	}
 	// The main file gets the new, winning directive appended.
@@ -211,7 +211,7 @@ func TestSSHDirective_InsertsBeforeMatchBlock(t *testing.T) {
 	}
 
 	got, _ := os.ReadFile(main)
-	want := "Port 22\n# PermitRootLogin yes  # disabled by hardn\nPermitRootLogin no\nMatch User deploy\n    AllowTcpForwarding yes\n"
+	want := "Port 22\n# PermitRootLogin yes  # disabled by hardness\nPermitRootLogin no\nMatch User deploy\n    AllowTcpForwarding yes\n"
 	if string(got) != want {
 		t.Fatalf("expected PermitRootLogin no before Match block;\ngot:\n%s\nwant:\n%s", got, want)
 	}

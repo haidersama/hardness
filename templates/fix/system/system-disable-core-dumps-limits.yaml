@@ -1,7 +1,7 @@
 id: system-disable-core-dumps-limits
 info:
   name: Core dumps disabled via /etc/security/limits.conf
-  author: hardn
+  author: hardness
   description: >
     Core dumps can capture sensitive memory contents (keys, tokens,
     passwords) onto disk when a process crashes. Enforcing '* hard core 0'

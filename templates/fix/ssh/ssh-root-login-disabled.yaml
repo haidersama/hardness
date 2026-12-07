@@ -1,7 +1,7 @@
 id: ssh-root-login-disabled
 info:
   name: SSH root login disabled
-  author: hardn
+  author: hardness
   description: >
     Disallows logging in directly as root over SSH. Forces privileged
     access through a normal user account plus sudo, which gives you an

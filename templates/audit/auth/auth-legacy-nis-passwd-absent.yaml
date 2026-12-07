@@ -1,7 +1,7 @@
 id: auth-legacy-nis-passwd-absent
 info:
   name: No legacy NIS '+' entries in /etc/passwd
-  author: hardn
+  author: hardness
   description: >
     Lines starting with '+' in /etc/passwd (+:, +@netgroup, +user) pull
     account entries from legacy NIS maps and can bypass local account

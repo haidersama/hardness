@@ -1,4 +1,4 @@
-# `hardn` Template Authoring Standard
+# `hardness` Template Authoring Standard
 
 This guide defines the authoring standard for all templates under `templates/` and community template repositories. Follow these rules for every new or modified template.
 
@@ -18,7 +18,7 @@ This guide defines the authoring standard for all templates under `templates/` a
    - Never encode numeric comparisons in regex.
 
 3. **Always decide "not applicable".**
-   - If a file or service might not be installed on minimal servers or containers (`/etc/ssh/sshd_config`, `/etc/crontab`, `/etc/gshadow`, `/etc/login.defs`, optional kernel parameters), set `if_missing: skip` (default for `ssh-directive`).
+   - If a file or service might not exist on minimal servers or containers (`/etc/ssh/sshd_config`, `/etc/crontab`, `/etc/gshadow`, `/etc/login.defs`, optional kernel parameters), set `if_missing: skip` (default for `ssh-directive`).
    - A hardening audit must not report `ERROR` simply because optional software is absent.
 
 4. **Be distro-portable.**
@@ -47,10 +47,10 @@ This guide defines the authoring standard for all templates under `templates/` a
 
 10. **Honest references and `classification`.**
     - Cite the benchmark name, version/edition, and section in `info.references`, and record identifiers in `info.classification` (e.g. `cis: ["5.2.10"]` or `cwe: ["CWE-200"]`).
-    - Never invent or guess CIS section numbers. If a reference has not been verified against the upstream benchmark text, tag the template `unverified-ref` (which `hardn lint --strict` flags until verified).
+    - Never invent or guess CIS section numbers. If a reference has not been verified against the upstream benchmark text, tag the template `unverified-ref` (which `hardness lint --strict` flags until verified).
 
 11. **Self-testing (`examples:`).**
-    - Every `file-grep`, `file-set-line`, `config-value`, and `passwd-check` template **must** ship `examples:` with at least one `pass` and one `fail` case covering realistic edge cases:
+    - Every `file-grep`, `file-set-line`, `config-value`, `passwd-check`, and `ssh-directive` template **must** ship `examples:` with at least one `pass` and one `fail` case covering realistic edge cases:
       - Stricter-than-required values (`0027`, `90` for `<= 365`)
       - Comment-only lines (`# KEY val`)
       - Tabs and extra whitespace
@@ -59,10 +59,10 @@ This guide defines the authoring standard for all templates under `templates/` a
       - Missing files (`missing: true`, when testing `if_missing`)
 
 12. **Pre-merge checklist.**
-    - `./hardn lint --strict` passes with `0` errors and `0` warnings.
+    - `./hardness lint --strict` passes with `0` errors and `0` warnings.
     - `go test -race ./...` is green.
     - Fix then rollback is tested on a real Linux container/VM (byte-identical restore).
-    - `hardn audit` on a machine lacking the target component reports `SKIP`, not `ERROR`.
+    - `hardness audit` on a machine lacking the target component reports `SKIP`, not `ERROR`.
     - `info.description` explains the attack scenario and impact, not merely the parameter name.
 
 ---
@@ -76,7 +76,7 @@ This guide defines the authoring standard for all templates under `templates/` a
 5. **Decide audit vs fix:** Changing global password aging on an existing server can unexpectedly expire automation/service account passwords, so place it in `templates/audit/auth/auth-login-defs-pass-max-days.yaml` with clear `remediation` instructions (`chage --maxdays 365 <user>`).
 6. **Decide risk tier & messages:** Severity `medium`; add `pass_message`, `fail_message`, `author`, `references`, and `classification: { cis: ["5.4.1.1"] }`.
 7. **Write `examples:`:** Include `90` with tabs + inline `# comment` (`pass`), `365` (`pass`), `99999` (`fail`), `0` (`fail`), `# PASS_MAX_DAYS 90` (`fail`), and `missing: true` (`skip`).
-8. **Lint & test end-to-end:** Run `hardn lint --strict -t templates/audit/auth/auth-login-defs-pass-max-days.yaml` and `hardn audit --verbose -id auth-login-defs-pass-max-days`.
+8. **Lint & test end-to-end:** Run `hardness lint --strict -t templates/audit/auth/auth-login-defs-pass-max-days.yaml` and `hardness audit --verbose -id auth-login-defs-pass-max-days`.
 
 ---
 

@@ -1,7 +1,7 @@
 id: sysctl-ipv6-forwarding-disabled
 info:
   name: IPv6 packet forwarding disabled
-  author: hardn
+  author: hardness
   description: >
     Disables IPv6 routing between interfaces on non-router servers. Marked
     high-risk because IPv6-enabled Kubernetes/container/router nodes require

@@ -1,7 +1,7 @@
 id: sysctl-syn-cookies-enabled
 info:
   name: TCP SYN cookies enabled
-  author: hardn
+  author: hardness
   description: >
     SYN cookies let the kernel keep accepting legitimate connections
     under a SYN flood instead of exhausting its half-open connection

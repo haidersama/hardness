@@ -1,7 +1,7 @@
 id: perm-etc-gshadow
 info:
   name: /etc/gshadow permissions
-  author: hardn
+  author: hardness
   description: >
     /etc/gshadow stores group password hashes and group administrators. It
     must never be world-readable or writable by non-root users. Uses

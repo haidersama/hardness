@@ -1,7 +1,7 @@
 id: perm-etc-crontab
 info:
   name: /etc/crontab permissions
-  author: hardn
+  author: hardness
   description: >
     /etc/crontab defines system-wide scheduled jobs run as root. Restricting
     access to root:root (0600 or stricter) prevents local users from reading

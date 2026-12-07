@@ -1,7 +1,7 @@
 id: network-hosts-equiv-absent
 info:
   name: Legacy /etc/hosts.equiv trust file absent or empty
-  author: hardn
+  author: hardness
   description: >
     /etc/hosts.equiv grants passwordless rlogin/rsh trust to remote hosts,
     letting attackers spoof trusted hosts to gain shell access without

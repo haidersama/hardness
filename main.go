@@ -1,5 +1,5 @@
-// hardn is a CLI tool for auditing and fixing common Linux server
-// hardening gaps. See `hardn help` for usage.
+// hardness is a CLI tool for auditing and fixing common Linux server
+// hardening gaps. See `hardness help` for usage.
 package main
 
 import (
@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	"hardn/cmd"
+	"github.com/haidersama/hardness/cmd"
 )
 
 const version = "0.1.0"
@@ -38,11 +38,11 @@ func main() {
 	case "banner":
 		err = cmd.Banner(args)
 	case "version", "-v", "--version":
-		fmt.Println("hardn " + version)
+		fmt.Println("hardness " + version)
 	case "help", "-h", "--help":
 		cmd.PrintUsage(os.Stdout)
 	default:
-		fmt.Fprintf(os.Stderr, "hardn: unknown command %q\n\n", sub)
+		fmt.Fprintf(os.Stderr, "hardness: unknown command %q\n\n", sub)
 		cmd.PrintUsage(os.Stderr)
 		os.Exit(1)
 	}
@@ -51,11 +51,11 @@ func main() {
 		var exitErr cmd.ExitError
 		if errors.As(err, &exitErr) {
 			if exitErr.Err != nil {
-				fmt.Fprintf(os.Stderr, "hardn: %v\n", exitErr.Err)
+				fmt.Fprintf(os.Stderr, "hardness: %v\n", exitErr.Err)
 			}
 			os.Exit(exitErr.Code)
 		}
-		fmt.Fprintf(os.Stderr, "hardn: %v\n", err)
+		fmt.Fprintf(os.Stderr, "hardness: %v\n", err)
 		os.Exit(1)
 	}
 }

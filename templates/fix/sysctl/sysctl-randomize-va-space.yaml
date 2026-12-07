@@ -1,7 +1,7 @@
 id: sysctl-randomize-va-space
 info:
   name: Address space layout randomization (ASLR) fully enabled
-  author: hardn
+  author: hardness
   description: >
     Full ASLR (value 2) randomizes stack, VDSO, shared library, and heap
     memory addresses, making memory-corruption exploits significantly harder.

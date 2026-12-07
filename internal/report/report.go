@@ -9,9 +9,9 @@ import (
 	"os"
 	"strings"
 
-	"hardn/internal/actions"
-	"hardn/internal/engine"
-	"hardn/internal/rules"
+	"github.com/haidersama/hardness/internal/actions"
+	"github.com/haidersama/hardness/internal/engine"
+	"github.com/haidersama/hardness/internal/rules"
 )
 
 // UseColor decides whether ANSI colors should be emitted: on by default

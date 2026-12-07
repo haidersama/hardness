@@ -1,7 +1,7 @@
 id: ssh-permit-user-env-disabled
 info:
   name: SSH PermitUserEnvironment disabled
-  author: hardn
+  author: hardness
   description: >
     Prevents users from passing environment variables (such as LD_PRELOAD)
     via ~/.ssh/environment or authorized_keys environment= options, which

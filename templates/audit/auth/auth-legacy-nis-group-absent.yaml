@@ -1,7 +1,7 @@
 id: auth-legacy-nis-group-absent
 info:
   name: No legacy NIS '+' entries in /etc/group
-  author: hardn
+  author: hardness
   description: >
     Lines starting with '+' in /etc/group (+:, +@netgroup, +group) pull
     group memberships from legacy NIS maps and can introduce unexpected

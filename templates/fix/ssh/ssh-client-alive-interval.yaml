@@ -1,7 +1,7 @@
 id: ssh-client-alive-interval
 info:
   name: SSH idle timeout interval configured (1-900s)
-  author: hardn
+  author: hardness
   description: >
     Ensures sshd sends keepalive probes at an interval between 1 and 900
     seconds so dead or abandoned interactive sessions are terminated rather

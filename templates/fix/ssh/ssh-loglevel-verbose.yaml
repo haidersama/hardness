@@ -1,7 +1,7 @@
 id: ssh-loglevel-verbose
 info:
   name: SSH LogLevel set to VERBOSE
-  author: hardn
+  author: hardness
   description: >
     VERBOSE logging records public-key fingerprints used during SSH
     authentication, providing stronger forensic and audit trails than INFO

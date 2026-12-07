@@ -1,7 +1,7 @@
 id: perm-etc-sshd-config-d
 info:
   name: /etc/ssh/sshd_config.d directory permissions
-  author: hardn
+  author: hardness
   description: >
     Drop-in configs in /etc/ssh/sshd_config.d override main sshd_config
     directives via first-obtained-value-wins. The drop-in directory must be

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"hardn/internal/actions"
-	"hardn/internal/engine"
-	"hardn/internal/rules"
+	"github.com/haidersama/hardness/internal/actions"
+	"github.com/haidersama/hardness/internal/engine"
+	"github.com/haidersama/hardness/internal/rules"
 )
 
 func sampleResults() []engine.AuditResult {
@@ -18,7 +18,7 @@ func sampleResults() []engine.AuditResult {
 				Rule: rules.Rule{
 					ID:       "audit-check",
 					Category: rules.CategoryAudit,
-					Info:     rules.Info{Name: "Audit", Author: "hardn", Severity: rules.SeverityMedium},
+					Info:     rules.Info{Name: "Audit", Author: "hardness", Severity: rules.SeverityMedium},
 				},
 				Trust: rules.TrustBuiltin,
 			},

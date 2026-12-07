@@ -12,7 +12,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"hardn/templates"
+	"github.com/haidersama/hardness/templates"
 )
 
 // TrustLevel distinguishes maintainer-authored templates that ship with the
@@ -114,7 +114,7 @@ func (s *Set) loadPath(target string, trust TrustLevel) error {
 			return err
 		}
 		// Only enforce folder category on a single file when it sits inside a
-		// `templates/` or `hardn-templates/` tree; don't let unrelated
+		// `templates/` or `hardness-templates/` tree; don't let unrelated
 		// ancestor directory names like ~/audit/my-fix.yaml break `-t`.
 		expectedCat := categoryInsideTemplatesTree(splitCleanPath(target))
 		return s.addFromBytes(data, target, trust, expectedCat)
@@ -125,7 +125,7 @@ func (s *Set) loadPath(target string, trust TrustLevel) error {
 func categoryInsideTemplatesTree(segs []string) Category {
 	for i, seg := range segs {
 		low := strings.ToLower(seg)
-		if low == "templates" || low == "hardn-templates" {
+		if low == "templates" || low == "hardness-templates" {
 			return categoryFromSegments(segs[i+1:])
 		}
 	}

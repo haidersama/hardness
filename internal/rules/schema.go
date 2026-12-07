@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"hardn/internal/actions"
+	"github.com/haidersama/hardness/internal/actions"
 )
 
 // Severity levels a template can be tagged with. Used for filtering and
@@ -56,7 +56,7 @@ func (c Category) Valid() bool {
 	return c == CategoryAudit || c == CategoryFix
 }
 
-// Example is a self-test fixture embedded inside a template so `hardn lint`
+// Example is a self-test fixture embedded inside a template so `hardness lint`
 // can verify its detect pattern/parser against realistic pass/fail inputs.
 type Example struct {
 	Name    string `yaml:"name"`
@@ -110,7 +110,7 @@ type Rule struct {
 	// effect." Left empty when there's nothing to add.
 	PostFixNote string `yaml:"post_fix_note"`
 
-	// Examples holds inline self-test fixtures checked by `hardn lint`.
+	// Examples holds inline self-test fixtures checked by `hardness lint`.
 	Examples []Example `yaml:"examples,omitempty"`
 
 	// Category indicates whether this template is audit-only or fix-capable.

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"hardn/internal/actions"
+	"github.com/haidersama/hardness/internal/actions"
 )
 
 func TestNewRun_UniqueRunIDs(t *testing.T) {

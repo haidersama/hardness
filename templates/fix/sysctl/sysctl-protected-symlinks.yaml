@@ -1,7 +1,7 @@
 id: sysctl-protected-symlinks
 info:
   name: Kernel symlink protection enabled
-  author: hardn
+  author: hardness
   description: >
     fs.protected_symlinks = 1 blocks following symlinks created by other
     users inside world-writable sticky directories (such as /tmp), stopping

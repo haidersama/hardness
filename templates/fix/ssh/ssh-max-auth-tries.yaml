@@ -1,7 +1,7 @@
 id: ssh-max-auth-tries
 info:
   name: SSH MaxAuthTries set to 4 or fewer
-  author: hardn
+  author: hardness
   description: >
     Limits the number of authentication attempts permitted per SSH
     connection (OpenSSH defaults to 6), slowing brute-force and key-spraying

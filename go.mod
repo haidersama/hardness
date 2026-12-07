@@ -1,4 +1,4 @@
-module hardn
+module github.com/haidersama/hardness
 
 go 1.22.2
 

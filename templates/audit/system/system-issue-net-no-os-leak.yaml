@@ -1,7 +1,7 @@
 id: system-issue-net-no-os-leak
 info:
   name: Remote login banner (/etc/issue.net) does not leak OS details
-  author: hardn
+  author: hardness
   description: >
     Checks /etc/issue.net to confirm it does not expose kernel version,
     architecture, or OS release escape tokens (\m, \r, \s, \v) to
