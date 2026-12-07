@@ -84,6 +84,7 @@ FAIL   ssh-root-login-disabled              fix    high     SSH PermitRootLogin 
 SKIP   perm-etc-crontab                     fix    medium   /etc/crontab does not exist
 
 Summary: 2 passed, 1 failed, 1 skipped, 0 errored (of 4 checks)
+Findings: 0 critical, 1 high, 0 medium, 0 low
 ```
 
 > `hardness audit` (human, `--json`, and `--jsonl`) exits `0` when all checks `PASS` or `SKIP`, and exits `1` if any check reports `FAIL` or `ERROR`—ready to use as a CI gate.
@@ -289,10 +290,10 @@ examples:
 
 | Command | Key Flags |
 |---|---|
-| `hardness audit` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`/`--exclude-tags`, `-s`/`--severity`, `--severity-min`, `--id`, `--category`/`--type`, `--json`, `--jsonl`, `--verbose`, `--silent`, `-nc`/`--no-color` |
+| `hardness audit` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`/`--exclude-tags`, `-s`/`--severity`, `--severity-min`, `--id`, `--category`/`--type`, `--json`, `--jsonl`, `--verbose`, `--silent`, `--no-banner`, `-nc`/`--no-color` |
 | `hardness fix` | `--id`, `--all`, `--include-high-risk`, `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--dry-run`, `--yes`/`-y`, `--data-dir`, `--no-banner`, `--silent`, `-nc` |
 | `hardness rollback` | `--run`, `--last`, `--id`, `-t`/`--templates`, `--rules-dir`, `--data-dir`, `--force` |
-| `hardness list` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--id`, `--category`/`--type`, `-tl`, `--json`, `--jsonl`, `-nc` |
+| `hardness list` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--id`, `--category`/`--type`, `-tl`, `--json`, `--jsonl`, `--no-banner`, `-nc` |
 | `hardness lint` | `-t`/`--templates`, `--rules-dir`, `--strict`, `--silent` *(alias: `hardness validate`)* |
 | `hardness banner` | `-nc`/`--no-color` |
 

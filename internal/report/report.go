@@ -37,6 +37,7 @@ const (
 	colorRed    = "\x1b[31m"
 	colorGreen  = "\x1b[32m"
 	colorYellow = "\x1b[33m"
+	colorCyan   = "\x1b[36m"
 	colorGray   = "\x1b[90m"
 	colorBold   = "\x1b[1m"
 )
@@ -70,6 +71,17 @@ func statusLabel(s actions.Status) string {
 	}
 }
 
+func formatFindingCount(count int, label, activeColor string, color bool) string {
+	text := fmt.Sprintf("%d %s", count, label)
+	if !color {
+		return text
+	}
+	if count == 0 {
+		return colorGray + text + colorReset
+	}
+	return activeColor + text + colorReset
+}
+
 // PrintAuditHuman writes a readable report to w. When silent is true, only
 // failing or errored checks are emitted and the summary footer is omitted.
 // When verbose is true, technical Detail is printed under each check.
@@ -82,6 +94,7 @@ func PrintAuditHuman(w io.Writer, results []engine.AuditResult, color, silent, v
 		return colorGray + s + colorReset
 	}
 
+	failBySeverity := map[rules.Severity]int{}
 	for _, r := range results {
 		switch r.Result.Status {
 		case actions.StatusPass:
@@ -91,6 +104,7 @@ func PrintAuditHuman(w io.Writer, results []engine.AuditResult, color, silent, v
 			}
 		case actions.StatusFail:
 			fail++
+			failBySeverity[r.Rule.Info.Severity]++
 		case actions.StatusSkip:
 			skip++
 			if silent {
@@ -130,6 +144,25 @@ func PrintAuditHuman(w io.Writer, results []engine.AuditResult, color, silent, v
 	}
 	fmt.Fprintf(w, "\n%s %d passed, %d failed, %d skipped, %d errored (of %d checks)\n",
 		bold("Summary:"), pass, fail, skip, errs, len(results))
+
+	tiers := []struct {
+		sev         rules.Severity
+		label       string
+		activeColor string
+	}{
+		{rules.SeverityCritical, "critical", colorBold + colorRed},
+		{rules.SeverityHigh, "high", colorRed},
+		{rules.SeverityMedium, "medium", colorYellow},
+		{rules.SeverityLow, "low", colorCyan},
+	}
+	parts := make([]string, 0, len(tiers)+1)
+	for _, t := range tiers {
+		parts = append(parts, formatFindingCount(failBySeverity[t.sev], t.label, t.activeColor, color))
+	}
+	if infoCount := failBySeverity[rules.SeverityInfo]; infoCount > 0 {
+		parts = append(parts, formatFindingCount(infoCount, "info", colorCyan, color))
+	}
+	fmt.Fprintf(w, "%s %s\n", bold("Findings:"), strings.Join(parts, ", "))
 	return
 }
 

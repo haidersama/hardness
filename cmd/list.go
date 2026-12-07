@@ -7,6 +7,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/haidersama/hardness/internal/banner"
+	"github.com/haidersama/hardness/internal/report"
 	"github.com/haidersama/hardness/internal/rules"
 )
 
@@ -31,6 +33,7 @@ func List(args []string) error {
 	tlFlag := fs.Bool("tl", false, "Nuclei-compatible alias for listing templates")
 	jsonFlag := fs.Bool("json", false, "output machine-readable JSON array")
 	jsonlFlag := fs.Bool("jsonl", false, "output one JSON object per line")
+	noBannerFlag := fs.Bool("no-banner", false, "skip printing the startup banner")
 	var noColor bool
 	bindColorFlag(fs, &noColor)
 
@@ -57,6 +60,8 @@ trust level, and tags.`)
 	if *jsonFlag || *jsonlFlag {
 		return printListJSON(filtered, *jsonlFlag)
 	}
+
+	banner.PrintInteractive(os.Stdout, report.UseColor(noColor), *noBannerFlag)
 
 	for _, r := range filtered {
 		fmt.Printf("%-36s %-6s %-8s [%s] %s (%s)\n",
