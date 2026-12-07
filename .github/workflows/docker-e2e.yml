@@ -1,0 +1,41 @@
+name: Docker Multi-Distro E2E
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+      - "fix/**"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  docker-e2e:
+    name: E2E (${{ matrix.distro }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        distro:
+          - ubuntu:24.04
+          - debian:12
+          - rockylinux:9
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache: true
+
+      - name: Build static Linux binary
+        run: |
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=vendor -o dist/hardness .
+          chmod 0755 dist/hardness
+
+      - name: Run end-to-end fix & rollback suite in ${{ matrix.distro }}
+        env:
+          DISTRO: ${{ matrix.distro }}
+        run: bash scripts/docker-e2e.sh --bin dist/hardness "$DISTRO"

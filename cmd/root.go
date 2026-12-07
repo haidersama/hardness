@@ -34,7 +34,8 @@ EXAMPLES:
   hardness audit --verbose                          # show technical detail per check
   hardness audit -tags ssh -jsonl                   # SSH templates in JSONL (Nuclei-style)
   hardness audit -t ./templates/audit               # run only audit-folder templates
-  hardness fix --all -etags high-risk               # fix failing templates, skip high-risk
+  hardness fix --all --yes                         # fix failing non-high-risk templates
+  hardness fix --all --include-high-risk --yes     # also apply high-risk templates
   hardness fix -id ssh-root-login-disabled --dry-run
   hardness rollback --last                          # undo the most recent fix run
   hardness lint --strict                            # strict check + run template examples

@@ -286,3 +286,87 @@ func TestPostFixVerification_AutoRevertsAndRollbackSkipsReverted(t *testing.T) {
 		t.Fatalf("rollback should skip reverted entry cleanly, got err=%v", err)
 	}
 }
+
+func TestFix_HighRiskRequiresExplicitFlag(t *testing.T) {
+	dir := t.TempDir()
+	safeTarget := filepath.Join(dir, "safe.conf")
+	riskTarget := filepath.Join(dir, "risk.conf")
+	if err := os.WriteFile(safeTarget, []byte("Safe old\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(riskTarget, []byte("Risk old\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	rulesDir := filepath.Join(dir, "rules")
+	if err := os.MkdirAll(rulesDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	writeRule := func(name, id, target, key, tags string) {
+		body := "id: " + id + "\n" +
+			"info:\n" +
+			"  name: " + id + "\n" +
+			"  severity: medium\n" +
+			"  tags: [" + tags + "]\n" +
+			"detect:\n" +
+			"  type: file-set-line\n" +
+			"  path: " + target + "\n" +
+			"  match_pattern: '^" + key + "\\b'\n" +
+			"  desired_line: '" + key + " new'\n" +
+			"fix:\n" +
+			"  type: file-set-line\n" +
+			"  path: " + target + "\n" +
+			"  match_pattern: '^" + key + "\\b'\n" +
+			"  desired_line: '" + key + " new'\n" +
+			"rollback:\n" +
+			"  type: file-set-line\n" +
+			"  path: " + target + "\n" +
+			"  match_pattern: '^" + key + "\\b'\n" +
+			"  desired_line: '" + key + " new'\n"
+		if err := os.WriteFile(filepath.Join(rulesDir, name), []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeRule("safe.yaml", "test-safe-fix", safeTarget, "Safe", "linux")
+	writeRule("risk.yaml", "test-high-risk-fix", riskTarget, "Risk", "linux, high-risk")
+
+	dataDir := filepath.Join(dir, "data")
+
+	// --all --yes without --include-high-risk must fix safeTarget and leave riskTarget untouched.
+	if err := Fix([]string{"-t", rulesDir, "--all", "--yes", "--no-banner", "--data-dir", dataDir}); err != nil {
+		t.Fatalf("Fix --all --yes failed: %v", err)
+	}
+	gotSafe, _ := os.ReadFile(safeTarget)
+	if !strings.Contains(string(gotSafe), "Safe new") {
+		t.Fatalf("expected safe rule to be applied, got %q", gotSafe)
+	}
+	gotRisk, _ := os.ReadFile(riskTarget)
+	if string(gotRisk) != "Risk old\n" {
+		t.Fatalf("high-risk rule must NOT be applied without --include-high-risk, got %q", gotRisk)
+	}
+
+	// Even targeted --id --yes without --include-high-risk must keep riskTarget untouched.
+	if err := Fix([]string{"-t", rulesDir, "--id", "test-high-risk-fix", "--yes", "--no-banner", "--data-dir", dataDir}); err != nil {
+		t.Fatalf("Fix --id without --include-high-risk failed: %v", err)
+	}
+	gotRisk, _ = os.ReadFile(riskTarget)
+	if string(gotRisk) != "Risk old\n" {
+		t.Fatalf("high-risk rule via --id --yes must NOT apply without --include-high-risk, got %q", gotRisk)
+	}
+
+	// Passing --include-high-risk applies riskTarget and rollback restores it.
+	if err := Fix([]string{"-t", rulesDir, "--all", "--yes", "--include-high-risk", "--no-banner", "--data-dir", dataDir}); err != nil {
+		t.Fatalf("Fix --all --yes --include-high-risk failed: %v", err)
+	}
+	gotRisk, _ = os.ReadFile(riskTarget)
+	if !strings.Contains(string(gotRisk), "Risk new") {
+		t.Fatalf("expected high-risk rule to apply with --include-high-risk, got %q", gotRisk)
+	}
+	if err := Rollback([]string{"--last", "--data-dir", dataDir}); err != nil {
+		t.Fatalf("rollback of high-risk run failed: %v", err)
+	}
+	gotRisk, _ = os.ReadFile(riskTarget)
+	if string(gotRisk) != "Risk old\n" {
+		t.Fatalf("expected riskTarget restored after rollback, got %q", gotRisk)
+	}
+}
