@@ -34,15 +34,31 @@
 
 ## Quick Start
 
-### Install or build from source (offline-ready)
+### Option 1: Download prebuilt release binary (no Go required)
+
+Prebuilt static `linux/amd64` and `linux/arm64` tarballs with SHA-256 checksums are published on the [GitHub Releases](https://github.com/haidersama/hardness/releases) page whenever a `v*` tag is pushed:
+
+```bash
+VERSION="0.1.0-beta.1"
+ARCH="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+
+curl -fsSL -O "https://github.com/haidersama/hardness/releases/download/v${VERSION}/hardness_${VERSION}_linux_${ARCH}.tar.gz"
+curl -fsSL -O "https://github.com/haidersama/hardness/releases/download/v${VERSION}/checksums.txt"
+
+grep "hardness_${VERSION}_linux_${ARCH}.tar.gz" checksums.txt | sha256sum -c -
+tar -xzf "hardness_${VERSION}_linux_${ARCH}.tar.gz"
+sudo install -m 0755 "hardness_${VERSION}_linux_${ARCH}/hardness" /usr/local/bin/hardness
+```
+
+### Option 2: Install or build from source (offline-ready)
 
 Requires **Go 1.22+**. Its only external dependency (`gopkg.in/yaml.v3`) is vendored in [vendor/](vendor/), so local builds require zero network access:
 
 ```bash
-# Option 1: Install directly with Go
+# Install directly with Go
 go install github.com/haidersama/hardness@latest
 
-# Option 2: Clone and build offline using vendored deps
+# Or clone and build offline using vendored deps
 git clone https://github.com/haidersama/hardness.git
 cd hardness
 go build -mod=vendor -o hardness .
@@ -290,7 +306,7 @@ go test -mod=vendor -race -cover ./...
 ./hardness lint --strict
 ```
 
-GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `go mod verify`, `go build -mod=vendor`, `go vet`, `gofmt -l`, `go test -mod=vendor -race -cover ./...`, `./hardness lint --strict`, `./hardness list`, JSON/JSONL output checks, a missing-`sshd` `SKIP` smoke test, and `sudo ./hardness fix --all --dry-run` on every push and pull request to `main`.
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `go mod verify`, `go build -mod=vendor`, `go vet`, `gofmt -l`, `go test -mod=vendor -race -cover ./...`, `./hardness lint --strict`, `./hardness list`, JSON/JSONL output checks, a missing-`sshd` `SKIP` smoke test, and `sudo ./hardness fix --all --dry-run` on every push and pull request to `main`. Tag pushes matching `v*` trigger [.github/workflows/release.yml](.github/workflows/release.yml) to build static `linux/amd64` and `linux/arm64` archives with `checksums.txt` and publish a GitHub Release.
 
 ---
 

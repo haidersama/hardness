@@ -10,7 +10,9 @@ import (
 	"github.com/haidersama/hardness/cmd"
 )
 
-const version = "0.1.0"
+// version defaults to the current beta series and can be overridden at build time
+// with -ldflags "-X main.version=...".
+var version = "0.1.0"
 
 func main() {
 	if len(os.Args) < 2 {
