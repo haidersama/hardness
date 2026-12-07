@@ -68,8 +68,44 @@ func TestPrintAuditHuman_SilentVerboseAndSkipCount(t *testing.T) {
 
 	var full bytes.Buffer
 	PrintAuditHuman(&full, sampleResults(), false, false, false)
-	if !strings.Contains(full.String(), "SKIP   skip-check") || !strings.Contains(full.String(), "1 passed, 1 failed, 1 skipped, 0 errored") {
-		t.Fatalf("expected SKIP line and skipped count in summary, got:\n%s", full.String())
+	if !strings.Contains(full.String(), "SKIP   skip-check") ||
+		!strings.Contains(full.String(), "1 passed, 1 failed, 1 skipped, 0 errored") ||
+		!strings.Contains(full.String(), "Findings: 0 critical, 1 high, 0 medium, 0 low") {
+		t.Fatalf("expected SKIP line, summary, and findings breakdown, got:\n%s", full.String())
+	}
+}
+
+func TestPrintAuditHuman_FindingsBreakdown(t *testing.T) {
+	mk := func(id string, sev rules.Severity, status actions.Status) engine.AuditResult {
+		return engine.AuditResult{
+			Rule: rules.LoadedRule{
+				Rule: rules.Rule{
+					ID:       id,
+					Category: rules.CategoryAudit,
+					Info:     rules.Info{Name: id, Severity: sev},
+				},
+			},
+			Result: actions.DetectResult{Status: status, Message: "msg"},
+		}
+	}
+	results := []engine.AuditResult{
+		mk("c-pass", rules.SeverityCritical, actions.StatusPass), // passing critical must NOT count as a finding
+		mk("c-fail-1", rules.SeverityCritical, actions.StatusFail),
+		mk("c-fail-2", rules.SeverityCritical, actions.StatusFail),
+		mk("h-fail", rules.SeverityHigh, actions.StatusFail),
+		mk("m-skip", rules.SeverityMedium, actions.StatusSkip), // skipped must NOT count as a finding
+		mk("m-fail", rules.SeverityMedium, actions.StatusFail),
+		mk("l-fail-1", rules.SeverityLow, actions.StatusFail),
+		mk("l-fail-2", rules.SeverityLow, actions.StatusFail),
+		mk("l-fail-3", rules.SeverityLow, actions.StatusFail),
+		mk("i-fail", rules.SeverityInfo, actions.StatusFail),
+	}
+
+	var buf bytes.Buffer
+	PrintAuditHuman(&buf, results, false, false, false)
+	want := "Findings: 2 critical, 1 high, 1 medium, 3 low, 1 info"
+	if !strings.Contains(buf.String(), want) {
+		t.Fatalf("expected %q in output, got:\n%s", want, buf.String())
 	}
 }
 

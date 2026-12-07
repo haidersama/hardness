@@ -84,6 +84,7 @@ FAIL   ssh-root-login-disabled              fix    high     SSH PermitRootLogin 
 SKIP   perm-etc-crontab                     fix    medium   /etc/crontab does not exist
 
 Summary: 2 passed, 1 failed, 1 skipped, 0 errored (of 4 checks)
+Findings: 0 critical, 1 high, 0 medium, 0 low
 ```
 
 > `hardness audit` (human, `--json`, and `--jsonl`) exits `0` when all checks `PASS` or `SKIP`, and exits `1` if any check reports `FAIL` or `ERROR`—ready to use as a CI gate.
