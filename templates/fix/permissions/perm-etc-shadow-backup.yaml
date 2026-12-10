@@ -1,0 +1,44 @@
+id: perm-etc-shadow-backup
+info:
+  name: /etc/shadow- backup permissions
+  author: hardness
+  description: >
+    /etc/shadow- holds a previous copy of every password hash. A readable
+    backup gives a local attacker the same offline-cracking opportunity as a
+    readable /etc/shadow, and may include hashes from before a password
+    change. Accepts [shadow, root] so stricter RHEL defaults (0000
+    root:root) stay compliant.
+  severity: critical
+  remediation: >
+    Ensure /etc/shadow- has mode 0640 or stricter and is owned by root with
+    group shadow or root.
+  references:
+    - "Linux file-permissions(7) / chmod(1) manual pages"
+  classification:
+    cwe: ["CWE-732", "CWE-522"]
+  tags: [permissions, auth, linux]
+
+detect:
+  type: file-permission
+  path: "/etc/shadow-"
+  max_mode: "0640"
+  owner: "root"
+  group:
+    - shadow
+    - root
+  if_missing: "skip"
+  pass_message: "/etc/shadow- permissions are 0640 or stricter"
+  fail_message: "/etc/shadow- permissions are looser than 0640 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: "/etc/shadow-"
+  max_mode: "0640"
+  owner: "root"
+  group:
+    - shadow
+    - root
+
+rollback:
+  type: file-permission
+  path: "/etc/shadow-"

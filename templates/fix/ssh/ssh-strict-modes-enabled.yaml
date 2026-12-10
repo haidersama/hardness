@@ -1,0 +1,55 @@
+id: ssh-strict-modes-enabled
+info:
+  name: SSH StrictModes enabled
+  author: hardness
+  description: >
+    StrictModes makes sshd refuse logins when the user's home directory,
+    ~/.ssh or authorized_keys are writable by other users. Disabling it lets
+    a local attacker who can write to those paths plant their own key and
+    log in as the victim.
+  severity: medium
+  remediation: >
+    Remove 'StrictModes no' or set 'StrictModes yes' in /etc/ssh/sshd_config
+    and reload sshd.
+  references:
+    - "OpenSSH sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [ssh, permissions, linux]
+
+detect:
+  type: ssh-directive
+  key: "StrictModes"
+  desired: "yes"
+  pass_message: "SSH StrictModes is enabled"
+  fail_message: "SSH StrictModes is disabled"
+
+fix:
+  type: ssh-directive
+  key: "StrictModes"
+  desired: "yes"
+
+rollback:
+  type: ssh-directive
+  key: "StrictModes"
+  desired: "yes"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect. Keep an existing session open and test a new login first."
+
+examples:
+  - name: explicit yes passes
+    expect: pass
+    content: "StrictModes yes\n"
+  - name: default passes
+    expect: pass
+    content: "Port 22\n"
+  - name: explicit no fails
+    expect: fail
+    content: "StrictModes no\n"
+  - name: commented no keeps default
+    expect: pass
+    content: "#StrictModes no\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

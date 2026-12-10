@@ -1,0 +1,41 @@
+id: sysctl-bpf-jit-harden
+info:
+  name: BPF JIT hardening enabled for all users
+  author: hardness
+  description: >
+    BPF JIT hardening blinds constants in JIT-compiled BPF programs, which
+    defeats JIT-spraying attacks that smuggle attacker-chosen machine code
+    into kernel memory. Value 2 applies it to all users, not only
+    unprivileged ones. The parameter only exists when the kernel is built
+    with the BPF JIT.
+  severity: low
+  remediation: >
+    Set net.core.bpf_jit_harden = 2.
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/sysctl"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [sysctl, kernel, linux]
+
+detect:
+  type: sysctl
+  key: "net.core.bpf_jit_harden"
+  op: "ge"
+  desired: "2"
+  if_missing: "skip"
+  pass_message: "BPF JIT hardening is enabled for all users"
+  fail_message: "BPF JIT hardening is not fully enabled (net.core.bpf_jit_harden < 2)"
+
+fix:
+  type: sysctl
+  key: "net.core.bpf_jit_harden"
+  op: "ge"
+  desired: "2"
+  fix_value: "2"
+
+rollback:
+  type: sysctl
+  key: "net.core.bpf_jit_harden"
+  desired: "2"
+
+post_fix_note: "Slightly increases BPF JIT compile cost; negligible on most servers."

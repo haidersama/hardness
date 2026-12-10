@@ -1,0 +1,59 @@
+id: ssh-login-grace-time
+info:
+  name: SSH LoginGraceTime set between 1 and 60 seconds
+  author: hardness
+  description: >
+    LoginGraceTime is how long an unauthenticated connection may stay open
+    (OpenSSH default 120 seconds, 0 means unlimited). Long windows let
+    attackers hold many half-open connections and slow-walk brute-force
+    attempts, which feeds connection-exhaustion attacks. Values of 1..60 are
+    accepted so stricter settings are never weakened.
+  severity: low
+  remediation: >
+    Set 'LoginGraceTime 60' (or lower, but not 0) in /etc/ssh/sshd_config
+    and reload sshd.
+  references:
+    - "OpenSSH sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-400", "CWE-307"]
+  tags: [ssh, auth, linux]
+
+detect:
+  type: ssh-directive
+  key: "LoginGraceTime"
+  op: "between"
+  desired: "1..60"
+  pass_message: "SSH LoginGraceTime is between 1 and 60 seconds"
+  fail_message: "SSH LoginGraceTime is unlimited (0) or longer than 60 seconds"
+
+fix:
+  type: ssh-directive
+  key: "LoginGraceTime"
+  op: "between"
+  desired: "1..60"
+  fix_value: "60"
+
+rollback:
+  type: ssh-directive
+  key: "LoginGraceTime"
+  desired: "1..60"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect. Keep an existing session open and test a new login first."
+
+examples:
+  - name: stricter 30 passes
+    expect: pass
+    content: "LoginGraceTime 30\n"
+  - name: two minutes fails
+    expect: fail
+    content: "LoginGraceTime 2m\n"
+  - name: zero (unlimited) fails
+    expect: fail
+    content: "LoginGraceTime 0\n"
+  - name: default 120 fails
+    expect: fail
+    content: "Port 22\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

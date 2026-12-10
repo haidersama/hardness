@@ -67,7 +67,7 @@ go build -mod=vendor -o hardness .
 ### Run an audit (read-only)
 
 ```bash
-./hardness audit                               # human table across all 46 built-in templates
+./hardness audit                               # human table across all 101 built-in templates
 ./hardness audit --verbose                     # include technical detail under each check
 ./hardness audit -tags ssh -jsonl              # Nuclei-style JSONL output for SSH checks
 ./hardness audit -s critical,high              # only critical and high findings
@@ -110,7 +110,7 @@ sudo ./hardness rollback --last --force                # override post-fix tampe
 ### Lint templates & run inline self-tests
 
 ```bash
-./hardness lint --strict                               # validate all 46 built-in templates + examples:
+./hardness lint --strict                               # validate all 101 built-in templates + examples:
 ./hardness lint --strict -t ./my-templates             # validate custom templates before deployment
 ```
 
@@ -255,10 +255,10 @@ examples:
 
 ---
 
-## Built-in Templates (46)
+## Built-in Templates (101)
 
 <details>
-<summary><strong>Audit-only templates (<code>templates/audit/</code> — 9 templates)</strong></summary>
+<summary><strong>Audit-only templates (<code>templates/audit/</code> — 24 templates)</strong></summary>
 
 | ID | Severity | Action | Scope |
 |---|---|---|---|
@@ -271,16 +271,32 @@ examples:
 | `auth-login-defs-umask` | `low` | `config-value` | `UMASK` covers `027` |
 | `ssh-allow-tcp-forwarding-disabled` | `low` | `ssh-directive` | `AllowTcpForwarding no` (audit-only) |
 | `system-issue-net-no-os-leak` | `info` | `file-grep` | No `\m`, `\r`, `\s`, `\v` in `/etc/issue.net` |
+| `auth-shadow-no-empty-passwords` | `critical` | `file-grep` | No account has an empty password field in /etc/shadow |
+| `auth-faillock-deny` | `medium` | `config-value` | Account lockout threshold of 5 or fewer failed attempts in faillock.conf |
+| `auth-login-defs-encrypt-method` | `medium` | `config-value` | Password hashing method in /etc/login.defs is SHA512 or yescrypt |
+| `auth-pwquality-minlen` | `medium` | `config-value` | Minimum password length of 14 or more in pwquality.conf |
+| `auth-shadow-no-md5-hashes` | `medium` | `file-grep` | No account uses an MD5-crypt hash in /etc/shadow |
+| `auth-sudoers-nopasswd-absent` | `medium` | `file-grep` | No NOPASSWD rules in /etc/sudoers |
+| `sysctl-ipv6-accept-ra-disabled` | `medium` | `sysctl` | IPv6 router advertisements not accepted (audit-only) |
+| `sysctl-unprivileged-bpf-disabled` | `medium` | `sysctl` | Unprivileged BPF disabled (audit-only) |
+| `auth-login-defs-pass-warn-age` | `low` | `config-value` | Password expiry warning period at least 7 days in /etc/login.defs |
+| `auth-sudoers-use-pty` | `low` | `file-grep` | sudo runs commands in a pseudo-terminal (use_pty) |
+| `auth-useradd-inactive` | `low` | `config-value` | Inactive-account lock period set to 30 days or fewer in /etc/default/useradd |
+| `ssh-allow-agent-forwarding-disabled` | `low` | `ssh-directive` | SSH agent forwarding disabled (audit-only) |
+| `ssh-allow-stream-local-forwarding-disabled` | `low` | `ssh-directive` | SSH Unix-socket forwarding disabled (audit-only) |
+| `sysctl-kexec-load-disabled` | `low` | `sysctl` | kexec_load disabled (audit-only) |
+| `system-issue-no-os-leak` | `info` | `file-grep` | Local login banner (/etc/issue) does not leak OS details |
 
 </details>
 
 <details>
-<summary><strong>Fixable templates (<code>templates/fix/</code> — 37 templates)</strong></summary>
+<summary><strong>Fixable templates (<code>templates/fix/</code> — 77 templates)</strong></summary>
 
-* **SSH (`templates/fix/ssh/` — 13):** `ssh-empty-passwords-disabled` (`critical`), `ssh-root-login-disabled` (`high`), `ssh-password-auth-disabled` (`medium`, `high-risk`), `ssh-kbd-interactive-auth-disabled` (`medium`, `high-risk`), `ssh-max-auth-tries` (`medium`, `<= 4`), `ssh-ignore-rhosts-enabled` (`medium`), `ssh-hostbased-auth-disabled` (`medium`), `ssh-permit-user-env-disabled` (`medium`), `ssh-pubkey-auth-enabled` (`medium`), `ssh-x11-forwarding-disabled` (`low`), `ssh-loglevel-verbose` (`low`), `ssh-client-alive-interval` (`low`, `1..900s`), `ssh-client-alive-count-max` (`low`, `<= 3`)
-* **Permissions (`templates/fix/permissions/` — 7):** `perm-etc-shadow` (`critical`, `max_mode: 0640`, `[shadow, root]`), `perm-etc-gshadow` (`critical`, `max_mode: 0640`, `[shadow, root]`), `perm-etc-passwd` (`high`, `max_mode: 0644`), `perm-etc-group` (`high`, `max_mode: 0644`), `perm-etc-sshd-config` (`high`, `max_mode: 0600`), `perm-etc-sshd-config-d` (`high`, `max_mode: 0755`), `perm-etc-crontab` (`medium`, `max_mode: 0600`)
-* **Kernel & Network (`templates/fix/sysctl/` — 16):** `sysctl-randomize-va-space` (`high`), `sysctl-ip-forward-disabled` (`medium`, `high-risk`), `sysctl-ipv6-forwarding-disabled` (`medium`, `high-risk`), `sysctl-accept-redirects-disabled` (`medium`, IPv4 `all+default`), `sysctl-ipv6-accept-redirects-disabled` (`medium`, IPv6 `all+default`), `sysctl-send-redirects-disabled` (`medium`, IPv4 `all+default`), `sysctl-accept-source-route-disabled` (`medium`, IPv4 `all+default`), `sysctl-ipv6-accept-source-route-disabled` (`medium`, IPv6 `all+default`), `sysctl-rp-filter-enabled` (`medium`, `high-risk`, `all+default`), `sysctl-kptr-restrict` (`medium`, `>= 1`), `sysctl-suid-dumpable-disabled` (`medium`), `sysctl-protected-hardlinks` (`medium`), `sysctl-protected-symlinks` (`medium`), `sysctl-syn-cookies-enabled` (`low`), `sysctl-icmp-echo-ignore-broadcasts` (`low`), `sysctl-dmesg-restrict` (`low`)
+* **SSH (`templates/fix/ssh/` — 18):** `ssh-empty-passwords-disabled` (`critical`), `ssh-root-login-disabled` (`high`), `ssh-password-auth-disabled` (`medium`, `high-risk`), `ssh-kbd-interactive-auth-disabled` (`medium`, `high-risk`), `ssh-max-auth-tries` (`medium`, `<= 4`), `ssh-ignore-rhosts-enabled` (`medium`), `ssh-hostbased-auth-disabled` (`medium`), `ssh-permit-user-env-disabled` (`medium`), `ssh-pubkey-auth-enabled` (`medium`), `ssh-x11-forwarding-disabled` (`low`), `ssh-loglevel-verbose` (`low`), `ssh-client-alive-interval` (`low`, `1..900s`), `ssh-client-alive-count-max` (`low`, `<= 3`), `ssh-gateway-ports-disabled` (`medium`), `ssh-strict-modes-enabled` (`medium`), `ssh-login-grace-time` (`low`), `ssh-max-sessions` (`low`), `ssh-permit-tunnel-disabled` (`low`)
+* **Permissions (`templates/fix/permissions/` — 24):** `perm-etc-shadow` (`critical`, `max_mode: 0640`, `[shadow, root]`), `perm-etc-gshadow` (`critical`, `max_mode: 0640`, `[shadow, root]`), `perm-etc-passwd` (`high`, `max_mode: 0644`), `perm-etc-group` (`high`, `max_mode: 0644`), `perm-etc-sshd-config` (`high`, `max_mode: 0600`), `perm-etc-sshd-config-d` (`high`, `max_mode: 0755`), `perm-etc-crontab` (`medium`, `max_mode: 0600`), `perm-etc-shadow-backup` (`critical`), `perm-ssh-host-key-ecdsa` (`critical`), `perm-ssh-host-key-ed25519` (`critical`), `perm-ssh-host-key-rsa` (`critical`), `perm-etc-gshadow-backup` (`high`), `perm-etc-security-opasswd` (`high`), `perm-etc-sudoers` (`high`), `perm-etc-sudoers-d` (`high`), `perm-etc-cron-d` (`medium`), `perm-etc-cron-daily` (`medium`), `perm-etc-cron-hourly` (`medium`), `perm-etc-cron-monthly` (`medium`), `perm-etc-cron-weekly` (`medium`), `perm-etc-group-backup` (`medium`), `perm-etc-passwd-backup` (`medium`), `perm-boot-grub-cfg` (`low`), `perm-boot-grub2-cfg` (`low`)
+* **Kernel & Network (`templates/fix/sysctl/` — 27):** `sysctl-randomize-va-space` (`high`), `sysctl-ip-forward-disabled` (`medium`, `high-risk`), `sysctl-ipv6-forwarding-disabled` (`medium`, `high-risk`), `sysctl-accept-redirects-disabled` (`medium`, IPv4 `all+default`), `sysctl-ipv6-accept-redirects-disabled` (`medium`, IPv6 `all+default`), `sysctl-send-redirects-disabled` (`medium`, IPv4 `all+default`), `sysctl-accept-source-route-disabled` (`medium`, IPv4 `all+default`), `sysctl-ipv6-accept-source-route-disabled` (`medium`, IPv6 `all+default`), `sysctl-rp-filter-enabled` (`medium`, `high-risk`, `all+default`), `sysctl-kptr-restrict` (`medium`, `>= 1`), `sysctl-suid-dumpable-disabled` (`medium`), `sysctl-protected-hardlinks` (`medium`), `sysctl-protected-symlinks` (`medium`), `sysctl-syn-cookies-enabled` (`low`), `sysctl-icmp-echo-ignore-broadcasts` (`low`), `sysctl-dmesg-restrict` (`low`), `sysctl-mmap-min-addr` (`medium`), `sysctl-protected-fifos` (`medium`), `sysctl-protected-regular` (`medium`), `sysctl-secure-redirects-disabled` (`medium`), `sysctl-yama-ptrace-scope` (`medium`, `high-risk`), `sysctl-bpf-jit-harden` (`low`), `sysctl-icmp-ignore-bogus-error-responses` (`low`), `sysctl-ldisc-autoload-disabled` (`low`), `sysctl-log-martians-enabled` (`low`), `sysctl-perf-event-paranoid` (`low`), `sysctl-tcp-rfc1337` (`low`)
 * **System (`templates/fix/system/` — 1):** `system-disable-core-dumps-limits` (`medium`, `/etc/security/limits.conf`)
+* **Kernel modules (`templates/fix/modules/` — 7):** `modules-dccp-disabled` (`medium`), `modules-usb-storage-disabled` (`medium`, `high-risk`), `modules-cramfs-disabled` (`low`), `modules-freevxfs-disabled` (`low`), `modules-hfs-disabled` (`low`), `modules-hfsplus-disabled` (`low`), `modules-jffs2-disabled` (`low`) — each writes its own `/etc/modprobe.d/hardness-<module>.conf` drop-in (`install <module> /bin/true`)
 
 </details>
 

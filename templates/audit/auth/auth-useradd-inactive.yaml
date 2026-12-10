@@ -1,0 +1,46 @@
+id: auth-useradd-inactive
+info:
+  name: Inactive-account lock period set to 30 days or fewer in /etc/default/useradd
+  author: hardness
+  description: >
+    INACTIVE defines how many days after password expiry an account is
+    disabled. The default of -1 never disables it, leaving dormant accounts
+    as unmonitored entry points.
+  severity: low
+  remediation: >
+    Run 'useradd -D -f 30' (or set 'INACTIVE=30' in /etc/default/useradd);
+    use 'chage --inactive 30 <user>' for existing users.
+  references:
+    - "useradd(8) manual page"
+  classification:
+    cwe: ["CWE-613"]
+  tags: [auth, accounts, linux]
+
+detect:
+  type: config-value
+  path: "/etc/default/useradd"
+  key: "INACTIVE"
+  op: "between"
+  desired: "0..30"
+  if_missing: "skip"
+  if_unset: "fail"
+  pass_message: "INACTIVE is between 0 and 30 days"
+  fail_message: "INACTIVE is -1 (never), unset or above 30 days"
+
+examples:
+  - name: exact 30 passes
+    expect: pass
+    content: "INACTIVE=30\n"
+  - name: stricter 7 passes
+    expect: pass
+    content: "INACTIVE=7\n"
+  - name: default -1 fails
+    expect: fail
+    content: "INACTIVE=-1\n"
+  - name: too long fails
+    expect: fail
+    content: "INACTIVE=90\n"
+  - name: missing file skips
+    expect: skip
+    missing: true
+    content: ""

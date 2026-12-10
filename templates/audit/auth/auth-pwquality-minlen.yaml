@@ -1,0 +1,46 @@
+id: auth-pwquality-minlen
+info:
+  name: Minimum password length of 14 or more in pwquality.conf
+  author: hardness
+  description: >
+    libpwquality's minlen is the minimum accepted password length (library
+    default 8, counting character-class credits). Short passwords are the
+    cheapest thing to brute-force or guess.
+  severity: medium
+  remediation: >
+    Set 'minlen = 14' (or higher) in /etc/security/pwquality.conf and make
+    sure pam_pwquality is enabled in the PAM password stack.
+  references:
+    - "pwquality.conf(5) manual page"
+  classification:
+    cwe: ["CWE-521"]
+  tags: [auth, pam, linux]
+
+detect:
+  type: config-value
+  path: "/etc/security/pwquality.conf"
+  key: "minlen"
+  op: "ge"
+  desired: "14"
+  if_missing: "skip"
+  if_unset: "fail"
+  pass_message: "pwquality minlen is 14 or more"
+  fail_message: "pwquality minlen is below 14 or not set explicitly"
+
+examples:
+  - name: exact 14 passes
+    expect: pass
+    content: "minlen = 14\n"
+  - name: stricter 20 passes
+    expect: pass
+    content: "minlen=20\n"
+  - name: default 8 fails
+    expect: fail
+    content: "minlen = 8\n"
+  - name: commented fails
+    expect: fail
+    content: "# minlen = 14\n"
+  - name: missing file skips
+    expect: skip
+    missing: true
+    content: ""

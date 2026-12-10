@@ -1,0 +1,27 @@
+id: sysctl-kexec-load-disabled
+info:
+  name: kexec_load disabled (audit-only)
+  author: hardness
+  description: >
+    Checks whether kernel.kexec_load_disabled is 1. When kexec is allowed, a
+    root-level attacker can load an unsigned kernel and bypass Secure Boot
+    and lockdown. The setting is one-way until reboot, so it is never
+    changed automatically.
+  severity: low
+  remediation: >
+    After confirming you do not rely on kexec/kdump, set
+    kernel.kexec_load_disabled = 1 in /etc/sysctl.d/. It cannot be reverted
+    without a reboot.
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/sysctl"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [sysctl, kernel, linux]
+
+detect:
+  type: sysctl
+  key: "kernel.kexec_load_disabled"
+  desired: "1"
+  if_missing: "skip"
+  pass_message: "kexec_load is disabled"
+  fail_message: "kexec_load is allowed"

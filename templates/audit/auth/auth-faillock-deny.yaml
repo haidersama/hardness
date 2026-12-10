@@ -1,0 +1,51 @@
+id: auth-faillock-deny
+info:
+  name: Account lockout threshold of 5 or fewer failed attempts in faillock.conf
+  author: hardness
+  description: >
+    faillock locks an account after too many failed logins, which stops
+    online password guessing. This checks the threshold in
+    /etc/security/faillock.conf; the module must also be enabled in the PAM
+    stack, which this template cannot verify, so an explicit setting is
+    required.
+  severity: medium
+  remediation: >
+    Set 'deny = 5' (or lower, not 0) in /etc/security/faillock.conf and
+    enable pam_faillock in the PAM auth stack.
+  references:
+    - "faillock.conf(5) manual page"
+  classification:
+    cwe: ["CWE-307"]
+  tags: [auth, pam, linux]
+
+detect:
+  type: config-value
+  path: "/etc/security/faillock.conf"
+  key: "deny"
+  op: "between"
+  desired: "1..5"
+  if_missing: "skip"
+  if_unset: "fail"
+  pass_message: "faillock deny threshold is between 1 and 5"
+  fail_message: "faillock deny threshold is missing, 0 or above 5"
+
+examples:
+  - name: exact 5 passes
+    expect: pass
+    content: "deny = 5\n"
+  - name: stricter 3 passes
+    expect: pass
+    content: "deny=3\n"
+  - name: too lax 10 fails
+    expect: fail
+    content: "deny = 10\n"
+  - name: zero disables fails
+    expect: fail
+    content: "deny = 0\n"
+  - name: commented fails
+    expect: fail
+    content: "# deny = 5\n"
+  - name: missing file skips
+    expect: skip
+    missing: true
+    content: ""

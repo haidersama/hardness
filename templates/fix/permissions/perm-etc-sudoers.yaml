@@ -1,0 +1,39 @@
+id: perm-etc-sudoers
+info:
+  name: /etc/sudoers permissions
+  author: hardness
+  description: >
+    /etc/sudoers defines who may run what as root. Write access means
+    instant privilege escalation, and read access reveals which accounts and
+    commands are worth attacking. 0440 root:root is the standard.
+  severity: high
+  remediation: >
+    Ensure /etc/sudoers has mode 0440 or stricter and is owned by root:root.
+  references:
+    - "Linux file-permissions(7) / chmod(1) manual pages"
+  classification:
+    cwe: ["CWE-732", "CWE-269"]
+  tags: [permissions, sudo, linux]
+
+detect:
+  type: file-permission
+  path: "/etc/sudoers"
+  max_mode: "0440"
+  owner: "root"
+  group:
+    - root
+  if_missing: "skip"
+  pass_message: "/etc/sudoers permissions are 0440 or stricter"
+  fail_message: "/etc/sudoers permissions are looser than 0440 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: "/etc/sudoers"
+  max_mode: "0440"
+  owner: "root"
+  group:
+    - root
+
+rollback:
+  type: file-permission
+  path: "/etc/sudoers"

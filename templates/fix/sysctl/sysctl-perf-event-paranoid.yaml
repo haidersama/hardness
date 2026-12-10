@@ -1,0 +1,41 @@
+id: sysctl-perf-event-paranoid
+info:
+  name: perf_event access restricted (perf_event_paranoid >= 2)
+  author: hardness
+  description: >
+    Unrestricted perf_event access lets unprivileged users read kernel and
+    cross-process performance data, which has been used for side-channel
+    attacks and as an exploitation primitive. A value >= 2 denies
+    unprivileged kernel profiling.
+  severity: low
+  remediation: >
+    Set kernel.perf_event_paranoid = 2 (some distributions allow 3 or 4 for
+    stricter behavior).
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/sysctl"
+  classification:
+    cwe: ["CWE-200"]
+  tags: [sysctl, kernel, linux]
+
+detect:
+  type: sysctl
+  key: "kernel.perf_event_paranoid"
+  op: "ge"
+  desired: "2"
+  if_missing: "skip"
+  pass_message: "perf_event access is restricted (kernel.perf_event_paranoid >= 2)"
+  fail_message: "perf_event access is permissive (kernel.perf_event_paranoid < 2)"
+
+fix:
+  type: sysctl
+  key: "kernel.perf_event_paranoid"
+  op: "ge"
+  desired: "2"
+  fix_value: "2"
+
+rollback:
+  type: sysctl
+  key: "kernel.perf_event_paranoid"
+  desired: "2"
+
+post_fix_note: "Non-root profiling with perf may stop working; run profilers as root or with CAP_PERFMON."

@@ -1,0 +1,59 @@
+id: modules-dccp-disabled
+info:
+  name: Kernel module dccp cannot be loaded
+  author: hardness
+  description: >
+    DCCP is an obsolete transport protocol with a history of kernel
+    vulnerabilities and no common use; loading it needlessly exposes network
+    attack surface. This template manages its own drop-in file
+    (/etc/modprobe.d/hardness-dccp.conf); a module already disabled through
+    a different modprobe.d file still reports FAIL until this file exists,
+    which is harmless.
+  severity: medium
+  remediation: >
+    Create /etc/modprobe.d/hardness-dccp.conf containing 'install dccp
+    /bin/true' and unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-dccp.conf"
+  match_pattern: '^\s*install\s+dccp\s'
+  desired_line: "install dccp /bin/true"
+  pass_message: "dccp is blocked from loading (/etc/modprobe.d/hardness-dccp.conf)"
+  fail_message: "dccp can still be loaded (no 'install dccp /bin/true' rule in /etc/modprobe.d/hardness-dccp.conf)"
+
+fix:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-dccp.conf"
+  match_pattern: '^\s*install\s+dccp\s'
+  desired_line: "install dccp /bin/true"
+
+rollback:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-dccp.conf"
+  match_pattern: '^\s*install\s+dccp\s'
+  desired_line: "install dccp /bin/true"
+
+post_fix_note: "This stops future loads only. If dccp is already loaded, unload it with 'modprobe -r dccp' or reboot."
+
+examples:
+  - name: exact rule passes
+    expect: pass
+    content: "install dccp /bin/true\n"
+  - name: rule with extra whitespace and crlf passes
+    expect: pass
+    content: "  install dccp /bin/true  \r\n"
+  - name: different command fails
+    expect: fail
+    content: "install dccp /sbin/modprobe --ignore-install dccp\n"
+  - name: commented rule fails
+    expect: fail
+    content: "# install dccp /bin/true\n"
+  - name: empty file fails
+    expect: fail
+    content: ""

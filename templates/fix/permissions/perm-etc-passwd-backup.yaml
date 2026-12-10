@@ -1,0 +1,38 @@
+id: perm-etc-passwd-backup
+info:
+  name: /etc/passwd- backup permissions
+  author: hardness
+  description: >
+    /etc/passwd- is the automatic backup of the account database written by
+    useradd/usermod. If it is more permissive than the original it exposes
+    the same account list and enables targeted attacks, and it may hold
+    entries that were later removed.
+  severity: medium
+  remediation: >
+    Ensure /etc/passwd- has mode 0644 or stricter and is owned by root:root.
+  references:
+    - "Linux file-permissions(7) / chmod(1) manual pages"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, auth, linux]
+
+detect:
+  type: file-permission
+  path: "/etc/passwd-"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/passwd- permissions are 0644 or stricter"
+  fail_message: "/etc/passwd- permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: "/etc/passwd-"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: file-permission
+  path: "/etc/passwd-"

@@ -1,0 +1,42 @@
+id: perm-etc-gshadow-backup
+info:
+  name: /etc/gshadow- backup permissions
+  author: hardness
+  description: >
+    /etc/gshadow- is the backup of the group password and administrator
+    database. A readable copy exposes group password hashes. Accepts
+    [shadow, root] for Debian and RHEL families.
+  severity: high
+  remediation: >
+    Ensure /etc/gshadow- has mode 0640 or stricter and is owned by root with
+    group shadow or root.
+  references:
+    - "Linux file-permissions(7) / chmod(1) manual pages"
+  classification:
+    cwe: ["CWE-732", "CWE-522"]
+  tags: [permissions, auth, linux]
+
+detect:
+  type: file-permission
+  path: "/etc/gshadow-"
+  max_mode: "0640"
+  owner: "root"
+  group:
+    - shadow
+    - root
+  if_missing: "skip"
+  pass_message: "/etc/gshadow- permissions are 0640 or stricter"
+  fail_message: "/etc/gshadow- permissions are looser than 0640 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: "/etc/gshadow-"
+  max_mode: "0640"
+  owner: "root"
+  group:
+    - shadow
+    - root
+
+rollback:
+  type: file-permission
+  path: "/etc/gshadow-"

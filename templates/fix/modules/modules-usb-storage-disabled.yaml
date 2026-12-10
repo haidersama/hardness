@@ -1,0 +1,61 @@
+id: modules-usb-storage-disabled
+info:
+  name: Kernel module usb-storage cannot be loaded
+  author: hardness
+  description: >
+    usb-storage lets anyone with physical access mount USB mass-storage
+    devices, which enables data exfiltration and malicious-device attacks.
+    Disabling it also blocks legitimate USB disks, USB passthrough in some
+    VMs, and USB-based recovery media. This template manages its own drop-in
+    file (/etc/modprobe.d/hardness-usb-storage.conf); a module already
+    disabled through a different modprobe.d file still reports FAIL until
+    this file exists, which is harmless.
+  severity: medium
+  remediation: >
+    Create /etc/modprobe.d/hardness-usb-storage.conf containing 'install
+    usb-storage /bin/true' and unload the module, only on hosts that never
+    need USB storage.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux, high-risk]
+
+detect:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-usb-storage.conf"
+  match_pattern: '^\s*install\s+usb-storage\s'
+  desired_line: "install usb-storage /bin/true"
+  pass_message: "usb-storage is blocked from loading (/etc/modprobe.d/hardness-usb-storage.conf)"
+  fail_message: "usb-storage can still be loaded (no 'install usb-storage /bin/true' rule in /etc/modprobe.d/hardness-usb-storage.conf)"
+
+fix:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-usb-storage.conf"
+  match_pattern: '^\s*install\s+usb-storage\s'
+  desired_line: "install usb-storage /bin/true"
+
+rollback:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-usb-storage.conf"
+  match_pattern: '^\s*install\s+usb-storage\s'
+  desired_line: "install usb-storage /bin/true"
+
+post_fix_note: "This stops future loads only. If usb-storage is already loaded, unload it with 'modprobe -r usb-storage' or reboot. Confirm no backup disk, console tooling or VM passthrough depends on USB storage before applying."
+
+examples:
+  - name: exact rule passes
+    expect: pass
+    content: "install usb-storage /bin/true\n"
+  - name: rule with extra whitespace and crlf passes
+    expect: pass
+    content: "  install usb-storage /bin/true  \r\n"
+  - name: different command fails
+    expect: fail
+    content: "install usb-storage /sbin/modprobe --ignore-install usb-storage\n"
+  - name: commented rule fails
+    expect: fail
+    content: "# install usb-storage /bin/true\n"
+  - name: empty file fails
+    expect: fail
+    content: ""

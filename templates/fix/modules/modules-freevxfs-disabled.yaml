@@ -1,0 +1,59 @@
+id: modules-freevxfs-disabled
+info:
+  name: Kernel module freevxfs cannot be loaded
+  author: hardness
+  description: >
+    freevxfs implements the Veritas VxFS filesystem, which is rarely needed;
+    unneeded filesystem drivers are kernel attack surface reachable by
+    mounting a crafted image. This template manages its own drop-in file
+    (/etc/modprobe.d/hardness-freevxfs.conf); a module already disabled
+    through a different modprobe.d file still reports FAIL until this file
+    exists, which is harmless.
+  severity: low
+  remediation: >
+    Create /etc/modprobe.d/hardness-freevxfs.conf containing 'install
+    freevxfs /bin/true' and unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-freevxfs.conf"
+  match_pattern: '^\s*install\s+freevxfs\s'
+  desired_line: "install freevxfs /bin/true"
+  pass_message: "freevxfs is blocked from loading (/etc/modprobe.d/hardness-freevxfs.conf)"
+  fail_message: "freevxfs can still be loaded (no 'install freevxfs /bin/true' rule in /etc/modprobe.d/hardness-freevxfs.conf)"
+
+fix:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-freevxfs.conf"
+  match_pattern: '^\s*install\s+freevxfs\s'
+  desired_line: "install freevxfs /bin/true"
+
+rollback:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-freevxfs.conf"
+  match_pattern: '^\s*install\s+freevxfs\s'
+  desired_line: "install freevxfs /bin/true"
+
+post_fix_note: "This stops future loads only. If freevxfs is already loaded, unload it with 'modprobe -r freevxfs' or reboot."
+
+examples:
+  - name: exact rule passes
+    expect: pass
+    content: "install freevxfs /bin/true\n"
+  - name: rule with extra whitespace and crlf passes
+    expect: pass
+    content: "  install freevxfs /bin/true  \r\n"
+  - name: different command fails
+    expect: fail
+    content: "install freevxfs /sbin/modprobe --ignore-install freevxfs\n"
+  - name: commented rule fails
+    expect: fail
+    content: "# install freevxfs /bin/true\n"
+  - name: empty file fails
+    expect: fail
+    content: ""

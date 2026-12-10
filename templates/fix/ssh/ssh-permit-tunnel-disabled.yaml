@@ -1,0 +1,51 @@
+id: ssh-permit-tunnel-disabled
+info:
+  name: SSH PermitTunnel disabled
+  author: hardness
+  description: >
+    PermitTunnel allows tun/tap device forwarding over SSH, which gives an
+    authenticated user a layer-2/3 VPN into the host network and bypasses
+    firewall boundaries. Almost no server needs it.
+  severity: low
+  remediation: >
+    Set 'PermitTunnel no' in /etc/ssh/sshd_config and reload sshd (leave it
+    enabled only if you deliberately run VPN-over-SSH).
+  references:
+    - "OpenSSH sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-284"]
+  tags: [ssh, network, linux]
+
+detect:
+  type: ssh-directive
+  key: "PermitTunnel"
+  desired: "no"
+  pass_message: "SSH PermitTunnel is disabled"
+  fail_message: "SSH PermitTunnel is enabled (tun/tap forwarding allowed)"
+
+fix:
+  type: ssh-directive
+  key: "PermitTunnel"
+  desired: "no"
+
+rollback:
+  type: ssh-directive
+  key: "PermitTunnel"
+  desired: "no"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect. Keep an existing session open and test a new login first."
+
+examples:
+  - name: explicit no passes
+    expect: pass
+    content: "PermitTunnel no\n"
+  - name: default no passes
+    expect: pass
+    content: "Port 22\n"
+  - name: point-to-point fails
+    expect: fail
+    content: "PermitTunnel point-to-point\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

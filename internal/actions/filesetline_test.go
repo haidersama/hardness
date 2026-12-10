@@ -146,3 +146,21 @@ func TestFileSetLine_HandlesCRLFWithoutMidLineCR(t *testing.T) {
 		t.Fatalf("unexpected CRLF-normalized output: %q want %q", got, want)
 	}
 }
+
+func TestFileSetLine_DetectSkipsWhenParentDirMissing(t *testing.T) {
+	dir := t.TempDir()
+	p := Params{
+		"path":          filepath.Join(dir, "no-such-dir", "conf"),
+		"match_pattern": `^\s*Foo\b`,
+		"desired_line":  "Foo bar",
+	}
+	if got := fileSetLineDetect(p).Status; got != StatusSkip {
+		t.Fatalf("expected SKIP when parent directory is absent, got %s", got)
+	}
+
+	// Directory exists but file does not: still a finding (file would be created).
+	p["path"] = filepath.Join(dir, "conf")
+	if got := fileSetLineDetect(p).Status; got != StatusFail {
+		t.Fatalf("expected FAIL when only the file is absent, got %s", got)
+	}
+}

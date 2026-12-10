@@ -1,0 +1,39 @@
+id: ssh-allow-stream-local-forwarding-disabled
+info:
+  name: SSH Unix-socket forwarding disabled (audit-only)
+  author: hardness
+  description: >
+    Checks whether AllowStreamLocalForwarding is 'no'. Unix-domain socket
+    forwarding lets an SSH user reach local sockets such as the Docker
+    daemon socket, which is equivalent to root on the host. Some workflows
+    (remote Docker, IDEs) rely on it, so it is audit-only.
+  severity: low
+  remediation: >
+    If socket forwarding is not needed, set 'AllowStreamLocalForwarding no'
+    (or 'local' / 'remote' to restrict direction) in /etc/ssh/sshd_config
+    and reload sshd.
+  references:
+    - "OpenSSH sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-284"]
+  tags: [ssh, network, linux]
+
+detect:
+  type: ssh-directive
+  key: "AllowStreamLocalForwarding"
+  op: "in"
+  desired: "no"
+  pass_message: "SSH AllowStreamLocalForwarding is disabled"
+  fail_message: "SSH AllowStreamLocalForwarding is enabled"
+
+examples:
+  - name: explicit no passes
+    expect: pass
+    content: "AllowStreamLocalForwarding no\n"
+  - name: default yes fails
+    expect: fail
+    content: "Port 22\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

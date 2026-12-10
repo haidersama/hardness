@@ -1,0 +1,54 @@
+id: ssh-gateway-ports-disabled
+info:
+  name: SSH GatewayPorts disabled
+  author: hardness
+  description: >
+    GatewayPorts controls whether remote-forwarded ports bind to all
+    interfaces instead of loopback only. When enabled, a user's reverse
+    tunnel becomes reachable from the whole network, silently exposing
+    internal services.
+  severity: medium
+  remediation: >
+    Set 'GatewayPorts no' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "OpenSSH sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-284"]
+  tags: [ssh, network, linux]
+
+detect:
+  type: ssh-directive
+  key: "GatewayPorts"
+  desired: "no"
+  pass_message: "SSH GatewayPorts is disabled"
+  fail_message: "SSH GatewayPorts is enabled (forwarded ports bind to all interfaces)"
+
+fix:
+  type: ssh-directive
+  key: "GatewayPorts"
+  desired: "no"
+
+rollback:
+  type: ssh-directive
+  key: "GatewayPorts"
+  desired: "no"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect. Keep an existing session open and test a new login first."
+
+examples:
+  - name: explicit no passes
+    expect: pass
+    content: "GatewayPorts no\n"
+  - name: default passes
+    expect: pass
+    content: "Port 22\n"
+  - name: clientspecified fails
+    expect: fail
+    content: "GatewayPorts clientspecified\n"
+  - name: yes fails
+    expect: fail
+    content: "GatewayPorts yes\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

@@ -36,6 +36,12 @@ var Defaults = map[string]string{
 	"loglevel":                        "info",
 	"clientaliveinterval":             "0",
 	"clientalivecountmax":             "3",
+	"strictmodes":                     "yes",
+	"maxsessions":                     "10",
+	"permittunnel":                    "no",
+	"gatewayports":                    "no",
+	"allowagentforwarding":            "yes",
+	"allowstreamlocalforwarding":      "yes",
 }
 
 // Occurrence is one active, global-scope line that sets a keyword.

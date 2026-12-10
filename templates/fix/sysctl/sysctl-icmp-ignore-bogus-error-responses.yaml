@@ -1,0 +1,34 @@
+id: sysctl-icmp-ignore-bogus-error-responses
+info:
+  name: Bogus ICMP error responses ignored
+  author: hardness
+  description: >
+    Some routers send malformed ICMP error responses to broadcast frames.
+    Ignoring them avoids filling the kernel log with warnings and removes a
+    small log-flooding vector.
+  severity: low
+  remediation: >
+    Set net.ipv4.icmp_ignore_bogus_error_responses = 1.
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/sysctl"
+  classification:
+    cwe: ["CWE-400"]
+  tags: [sysctl, network, linux]
+
+detect:
+  type: sysctl
+  key: "net.ipv4.icmp_ignore_bogus_error_responses"
+  desired: "1"
+  if_missing: "skip"
+  pass_message: "bogus ICMP error responses are ignored"
+  fail_message: "bogus ICMP error responses are not ignored"
+
+fix:
+  type: sysctl
+  key: "net.ipv4.icmp_ignore_bogus_error_responses"
+  desired: "1"
+
+rollback:
+  type: sysctl
+  key: "net.ipv4.icmp_ignore_bogus_error_responses"
+  desired: "1"

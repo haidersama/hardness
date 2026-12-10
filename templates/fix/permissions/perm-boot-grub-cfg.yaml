@@ -1,0 +1,40 @@
+id: perm-boot-grub-cfg
+info:
+  name: /boot/grub/grub.cfg permissions
+  author: hardness
+  description: >
+    grub.cfg lists kernel parameters and boot entries (and, if configured,
+    boot password hashes). Making it unreadable to non-root users keeps the
+    boot configuration and any password hash private.
+  severity: low
+  remediation: >
+    Ensure /boot/grub/grub.cfg has mode 0600 or stricter and is owned by
+    root:root.
+  references:
+    - "Linux file-permissions(7) / chmod(1) manual pages"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, boot, linux]
+
+detect:
+  type: file-permission
+  path: "/boot/grub/grub.cfg"
+  max_mode: "0600"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/boot/grub/grub.cfg permissions are 0600 or stricter"
+  fail_message: "/boot/grub/grub.cfg permissions are looser than 0600 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: "/boot/grub/grub.cfg"
+  max_mode: "0600"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: file-permission
+  path: "/boot/grub/grub.cfg"
+
+post_fix_note: "Regenerating the GRUB config (update-grub / grub2-mkconfig) may reset this mode; re-run the audit afterwards."

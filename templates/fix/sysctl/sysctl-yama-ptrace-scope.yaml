@@ -1,0 +1,42 @@
+id: sysctl-yama-ptrace-scope
+info:
+  name: Yama ptrace_scope restricts ptrace to descendants
+  author: hardness
+  description: >
+    Without Yama restrictions any process can ptrace any other process of
+    the same user, letting malware that runs as that user read credentials
+    and keys from memory of an ssh-agent, browser or shell. A value >= 1
+    limits ptrace to descendant processes. Higher values are never weakened.
+  severity: medium
+  remediation: >
+    Set kernel.yama.ptrace_scope = 1 (or stricter). Debuggers and profilers
+    that attach to unrelated processes will then require root or
+    CAP_SYS_PTRACE.
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/LSM/Yama.rst"
+  classification:
+    cwe: ["CWE-200", "CWE-250"]
+  tags: [sysctl, kernel, linux, high-risk]
+
+detect:
+  type: sysctl
+  key: "kernel.yama.ptrace_scope"
+  op: "ge"
+  desired: "1"
+  if_missing: "skip"
+  pass_message: "ptrace is restricted (kernel.yama.ptrace_scope >= 1)"
+  fail_message: "unrestricted ptrace (kernel.yama.ptrace_scope = 0)"
+
+fix:
+  type: sysctl
+  key: "kernel.yama.ptrace_scope"
+  op: "ge"
+  desired: "1"
+  fix_value: "1"
+
+rollback:
+  type: sysctl
+  key: "kernel.yama.ptrace_scope"
+  desired: "1"
+
+post_fix_note: "gdb/strace/perf attaching to non-child processes, and some crash handlers and monitoring agents, may stop working for non-root users. Verify your debugging and monitoring workflows, or roll back."

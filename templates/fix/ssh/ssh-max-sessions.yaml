@@ -1,0 +1,54 @@
+id: ssh-max-sessions
+info:
+  name: SSH MaxSessions set to 10 or fewer
+  author: hardness
+  description: >
+    MaxSessions caps how many multiplexed sessions one network connection
+    may open (OpenSSH default 10). Capping it limits how many shells or
+    channels a single stolen or abused connection can spawn. Values <= 10
+    are accepted without weakening stricter configs.
+  severity: low
+  remediation: >
+    Set 'MaxSessions 10' (or lower) in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "OpenSSH sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-400"]
+  tags: [ssh, linux]
+
+detect:
+  type: ssh-directive
+  key: "MaxSessions"
+  op: "le"
+  desired: "10"
+  pass_message: "SSH MaxSessions is 10 or fewer"
+  fail_message: "SSH MaxSessions exceeds 10"
+
+fix:
+  type: ssh-directive
+  key: "MaxSessions"
+  op: "le"
+  desired: "10"
+  fix_value: "10"
+
+rollback:
+  type: ssh-directive
+  key: "MaxSessions"
+  desired: "10"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect. Keep an existing session open and test a new login first."
+
+examples:
+  - name: default 10 passes
+    expect: pass
+    content: "Port 22\n"
+  - name: stricter 4 passes
+    expect: pass
+    content: "MaxSessions 4\n"
+  - name: value 50 fails
+    expect: fail
+    content: "MaxSessions 50\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

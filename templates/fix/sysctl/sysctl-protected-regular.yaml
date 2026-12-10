@@ -1,0 +1,38 @@
+id: sysctl-protected-regular
+info:
+  name: Protected regular files enabled
+  author: hardness
+  description: >
+    protected_regular blocks O_CREAT opens of regular files you do not own
+    in world-writable sticky directories such as /tmp, closing the same pre-
+    creation attacks as protected_symlinks but for plain files.
+  severity: medium
+  remediation: >
+    Set fs.protected_regular = 1 (or 2 for the stricter group-writable
+    behavior).
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/sysctl"
+  classification:
+    cwe: ["CWE-59", "CWE-367"]
+  tags: [sysctl, filesystem, linux]
+
+detect:
+  type: sysctl
+  key: "fs.protected_regular"
+  op: "ge"
+  desired: "1"
+  if_missing: "skip"
+  pass_message: "regular-file protection is enabled (fs.protected_regular >= 1)"
+  fail_message: "regular-file protection is disabled (fs.protected_regular = 0)"
+
+fix:
+  type: sysctl
+  key: "fs.protected_regular"
+  op: "ge"
+  desired: "1"
+  fix_value: "1"
+
+rollback:
+  type: sysctl
+  key: "fs.protected_regular"
+  desired: "1"

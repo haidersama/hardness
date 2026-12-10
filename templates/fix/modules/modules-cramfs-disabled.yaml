@@ -1,0 +1,59 @@
+id: modules-cramfs-disabled
+info:
+  name: Kernel module cramfs cannot be loaded
+  author: hardness
+  description: >
+    cramfs is a legacy compressed read-only filesystem that is almost never
+    used on servers; unneeded filesystem drivers are kernel attack surface
+    that can be triggered by mounting a crafted image. This template manages
+    its own drop-in file (/etc/modprobe.d/hardness-cramfs.conf); a module
+    already disabled through a different modprobe.d file still reports FAIL
+    until this file exists, which is harmless.
+  severity: low
+  remediation: >
+    Create /etc/modprobe.d/hardness-cramfs.conf containing 'install cramfs
+    /bin/true' and unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-cramfs.conf"
+  match_pattern: '^\s*install\s+cramfs\s'
+  desired_line: "install cramfs /bin/true"
+  pass_message: "cramfs is blocked from loading (/etc/modprobe.d/hardness-cramfs.conf)"
+  fail_message: "cramfs can still be loaded (no 'install cramfs /bin/true' rule in /etc/modprobe.d/hardness-cramfs.conf)"
+
+fix:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-cramfs.conf"
+  match_pattern: '^\s*install\s+cramfs\s'
+  desired_line: "install cramfs /bin/true"
+
+rollback:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-cramfs.conf"
+  match_pattern: '^\s*install\s+cramfs\s'
+  desired_line: "install cramfs /bin/true"
+
+post_fix_note: "This stops future loads only. If cramfs is already loaded, unload it with 'modprobe -r cramfs' or reboot."
+
+examples:
+  - name: exact rule passes
+    expect: pass
+    content: "install cramfs /bin/true\n"
+  - name: rule with extra whitespace and crlf passes
+    expect: pass
+    content: "  install cramfs /bin/true  \r\n"
+  - name: different command fails
+    expect: fail
+    content: "install cramfs /sbin/modprobe --ignore-install cramfs\n"
+  - name: commented rule fails
+    expect: fail
+    content: "# install cramfs /bin/true\n"
+  - name: empty file fails
+    expect: fail
+    content: ""

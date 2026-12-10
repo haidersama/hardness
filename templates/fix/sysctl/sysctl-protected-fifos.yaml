@@ -1,0 +1,39 @@
+id: sysctl-protected-fifos
+info:
+  name: Protected FIFOs enabled
+  author: hardness
+  description: >
+    protected_fifos blocks opening FIFOs you do not own in world-writable
+    sticky directories such as /tmp. It stops a classic data-spoofing attack
+    where a local attacker pre-creates a FIFO and tricks a privileged
+    process into writing into it.
+  severity: medium
+  remediation: >
+    Set fs.protected_fifos = 1 (or 2 for the stricter group-writable
+    behavior).
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/sysctl"
+  classification:
+    cwe: ["CWE-59", "CWE-367"]
+  tags: [sysctl, filesystem, linux]
+
+detect:
+  type: sysctl
+  key: "fs.protected_fifos"
+  op: "ge"
+  desired: "1"
+  if_missing: "skip"
+  pass_message: "FIFO protection is enabled (fs.protected_fifos >= 1)"
+  fail_message: "FIFO protection is disabled (fs.protected_fifos = 0)"
+
+fix:
+  type: sysctl
+  key: "fs.protected_fifos"
+  op: "ge"
+  desired: "1"
+  fix_value: "1"
+
+rollback:
+  type: sysctl
+  key: "fs.protected_fifos"
+  desired: "1"

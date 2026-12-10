@@ -1,0 +1,34 @@
+id: sysctl-tcp-rfc1337
+info:
+  name: TIME-WAIT assassination protection enabled (RFC 1337)
+  author: hardness
+  description: >
+    With tcp_rfc1337 enabled the kernel drops RST packets for sockets in
+    TIME-WAIT, protecting against TIME-WAIT assassination hazards where a
+    stray or forged RST prematurely closes a connection.
+  severity: low
+  remediation: >
+    Set net.ipv4.tcp_rfc1337 = 1.
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/sysctl"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [sysctl, network, linux]
+
+detect:
+  type: sysctl
+  key: "net.ipv4.tcp_rfc1337"
+  desired: "1"
+  if_missing: "skip"
+  pass_message: "TCP TIME-WAIT assassination protection is enabled"
+  fail_message: "TCP TIME-WAIT assassination protection is disabled"
+
+fix:
+  type: sysctl
+  key: "net.ipv4.tcp_rfc1337"
+  desired: "1"
+
+rollback:
+  type: sysctl
+  key: "net.ipv4.tcp_rfc1337"
+  desired: "1"

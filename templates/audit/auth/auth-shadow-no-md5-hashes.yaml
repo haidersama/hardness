@@ -1,0 +1,38 @@
+id: auth-shadow-no-md5-hashes
+info:
+  name: No account uses an MD5-crypt hash in /etc/shadow
+  author: hardness
+  description: >
+    MD5-crypt ($1$) hashes are fast to brute-force on modern GPUs, so a
+    shadow leak exposes these accounts' passwords quickly. Accounts should
+    use SHA512 ($6$) or yescrypt ($y$).
+  severity: medium
+  remediation: >
+    Have the affected users change their password after setting a strong
+    ENCRYPT_METHOD in /etc/login.defs.
+  references:
+    - "crypt(5) manual page"
+  classification:
+    cwe: ["CWE-916", "CWE-328"]
+  tags: [auth, crypto, linux]
+
+detect:
+  type: file-grep
+  path: "/etc/shadow"
+  pattern: '(?m)^[^:\n]+:\$1\$'
+  match: "absent"
+  if_missing: "skip"
+  pass_message: "no account in /etc/shadow uses an MD5-crypt hash"
+  fail_message: "an account in /etc/shadow uses an MD5-crypt hash ($1$)"
+
+examples:
+  - name: sha512 and yescrypt pass
+    expect: pass
+    content: "a:$6$s$h:19000:0:99999:7:::\nb:$y$j9T$s$h:19000:0:99999:7:::\n"
+  - name: md5 hash fails
+    expect: fail
+    content: "a:$6$s$h:19000:0:99999:7:::\nold:$1$s$h:19000:0:99999:7:::\n"
+  - name: missing file skips
+    expect: skip
+    missing: true
+    content: ""

@@ -1,0 +1,59 @@
+id: modules-hfsplus-disabled
+info:
+  name: Kernel module hfsplus cannot be loaded
+  author: hardness
+  description: >
+    hfsplus is the Mac OS Extended filesystem driver and is rarely needed on
+    servers; unneeded filesystem drivers are kernel attack surface reachable
+    by mounting a crafted image. This template manages its own drop-in file
+    (/etc/modprobe.d/hardness-hfsplus.conf); a module already disabled
+    through a different modprobe.d file still reports FAIL until this file
+    exists, which is harmless.
+  severity: low
+  remediation: >
+    Create /etc/modprobe.d/hardness-hfsplus.conf containing 'install hfsplus
+    /bin/true' and unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-hfsplus.conf"
+  match_pattern: '^\s*install\s+hfsplus\s'
+  desired_line: "install hfsplus /bin/true"
+  pass_message: "hfsplus is blocked from loading (/etc/modprobe.d/hardness-hfsplus.conf)"
+  fail_message: "hfsplus can still be loaded (no 'install hfsplus /bin/true' rule in /etc/modprobe.d/hardness-hfsplus.conf)"
+
+fix:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-hfsplus.conf"
+  match_pattern: '^\s*install\s+hfsplus\s'
+  desired_line: "install hfsplus /bin/true"
+
+rollback:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-hfsplus.conf"
+  match_pattern: '^\s*install\s+hfsplus\s'
+  desired_line: "install hfsplus /bin/true"
+
+post_fix_note: "This stops future loads only. If hfsplus is already loaded, unload it with 'modprobe -r hfsplus' or reboot."
+
+examples:
+  - name: exact rule passes
+    expect: pass
+    content: "install hfsplus /bin/true\n"
+  - name: rule with extra whitespace and crlf passes
+    expect: pass
+    content: "  install hfsplus /bin/true  \r\n"
+  - name: different command fails
+    expect: fail
+    content: "install hfsplus /sbin/modprobe --ignore-install hfsplus\n"
+  - name: commented rule fails
+    expect: fail
+    content: "# install hfsplus /bin/true\n"
+  - name: empty file fails
+    expect: fail
+    content: ""

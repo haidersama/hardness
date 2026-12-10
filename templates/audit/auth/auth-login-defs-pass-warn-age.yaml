@@ -1,0 +1,46 @@
+id: auth-login-defs-pass-warn-age
+info:
+  name: Password expiry warning period at least 7 days in /etc/login.defs
+  author: hardness
+  description: >
+    PASS_WARN_AGE sets how many days before expiry users are warned to
+    change their password. Too short a window means users are locked out or
+    leave accounts with expired credentials unattended.
+  severity: low
+  remediation: >
+    Set 'PASS_WARN_AGE 7' (or higher) in /etc/login.defs; use 'chage
+    --warndays 7 <user>' for existing users.
+  references:
+    - "login.defs(5) manual page"
+  classification:
+    cwe: ["CWE-521"]
+  tags: [auth, linux]
+
+detect:
+  type: config-value
+  path: "/etc/login.defs"
+  key: "PASS_WARN_AGE"
+  op: "ge"
+  desired: "7"
+  if_missing: "skip"
+  if_unset: "fail"
+  pass_message: "PASS_WARN_AGE is 7 days or more"
+  fail_message: "PASS_WARN_AGE is below 7 days or unset"
+
+examples:
+  - name: exact 7 passes
+    expect: pass
+    content: "PASS_WARN_AGE\t7\n"
+  - name: stricter 14 passes
+    expect: pass
+    content: "PASS_WARN_AGE 14 # warn\r\n"
+  - name: zero fails
+    expect: fail
+    content: "PASS_WARN_AGE 0\n"
+  - name: commented fails
+    expect: fail
+    content: "# PASS_WARN_AGE 7\n"
+  - name: missing file skips
+    expect: skip
+    missing: true
+    content: ""

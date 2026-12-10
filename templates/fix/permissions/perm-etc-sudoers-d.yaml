@@ -1,0 +1,40 @@
+id: perm-etc-sudoers-d
+info:
+  name: /etc/sudoers.d directory permissions
+  author: hardness
+  description: >
+    Drop-in files in /etc/sudoers.d are read as part of the sudo policy, so
+    write access to the directory is equivalent to root. Read access reveals
+    privilege assignments.
+  severity: high
+  remediation: >
+    Ensure /etc/sudoers.d has mode 0750 or stricter and is owned by
+    root:root.
+  references:
+    - "Linux file-permissions(7) / chmod(1) manual pages"
+  classification:
+    cwe: ["CWE-732", "CWE-269"]
+  tags: [permissions, sudo, linux]
+
+detect:
+  type: file-permission
+  path: "/etc/sudoers.d"
+  max_mode: "0750"
+  owner: "root"
+  group:
+    - root
+  if_missing: "skip"
+  pass_message: "/etc/sudoers.d permissions are 0750 or stricter"
+  fail_message: "/etc/sudoers.d permissions are looser than 0750 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: "/etc/sudoers.d"
+  max_mode: "0750"
+  owner: "root"
+  group:
+    - root
+
+rollback:
+  type: file-permission
+  path: "/etc/sudoers.d"

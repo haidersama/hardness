@@ -1,0 +1,38 @@
+id: system-issue-no-os-leak
+info:
+  name: Local login banner (/etc/issue) does not leak OS details
+  author: hardness
+  description: >
+    Checks /etc/issue to confirm it does not expose kernel version,
+    architecture, or OS release escape tokens (\m, \r, \s, \v) on the login
+    prompt, where it can help an attacker with console or serial access
+    fingerprint the system.
+  severity: info
+  remediation: >
+    Replace the \m, \r, \s, and \v placeholders in /etc/issue with a generic
+    authorized-use banner.
+  references:
+    - "issue(5) manual page"
+  classification:
+    cwe: ["CWE-200"]
+  tags: [system, banner, linux]
+
+detect:
+  type: file-grep
+  path: "/etc/issue"
+  pattern: '\\[mrsv]'
+  match: "absent"
+  if_missing: "skip"
+  pass_message: "/etc/issue does not expose OS/kernel escape tokens"
+  fail_message: "/etc/issue contains OS/kernel escape tokens (\\m, \\r, \\s, or \\v)"
+
+examples:
+  - name: generic banner passes
+    expect: pass
+    content: "Authorized use only.\n"
+  - name: empty file passes
+    expect: pass
+    content: ""
+  - name: release leak fails
+    expect: fail
+    content: "Ubuntu \\r (\\m) \\n\n"
