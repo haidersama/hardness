@@ -1,0 +1,48 @@
+# nfpm package definition for the .deb and .rpm release packages.
+# Used by .github/workflows/release.yml, run from the repository root.
+# HARDNESS_VERSION and HARDNESS_ARCH come from the environment; the binary
+# must be at dist/hardness (nfpm does not expand variables in file paths).
+# See docs/PACKAGING.md for a local test.
+name: hardness
+arch: ${HARDNESS_ARCH}
+platform: linux
+version: ${HARDNESS_VERSION}
+version_schema: semver
+release: "1"
+section: admin
+priority: optional
+maintainer: "haidersama <haidersama@users.noreply.github.com>"
+vendor: "hardness"
+homepage: "https://github.com/haidersama/hardness"
+license: "MIT"
+description: |-
+  Audit, fix and roll back Linux server hardening settings.
+  hardness checks SSH, accounts and passwords, file permissions, kernel
+  settings and modules against readable YAML templates, can fix what is
+  weak, and backs up every change so it can be rolled back.
+
+contents:
+  - src: ./dist/hardness
+    dst: /usr/bin/hardness
+    file_info:
+      mode: 0755
+  - src: ./LICENSE
+    dst: /usr/share/doc/hardness/copyright
+    file_info:
+      mode: 0644
+  - src: ./README.md
+    dst: /usr/share/doc/hardness/README.md
+    file_info:
+      mode: 0644
+  # State directory for fix-run backups and updated templates; root only.
+  - dst: /var/lib/hardness
+    type: dir
+    file_info:
+      mode: 0700
+
+deb:
+  fields:
+    Bugs: "https://github.com/haidersama/hardness/issues"
+
+rpm:
+  group: Applications/System

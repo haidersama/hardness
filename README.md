@@ -25,7 +25,28 @@
 
 ## Install
 
-Download the latest release (Linux, `amd64` or `arm64`):
+**Debian, Ubuntu, Kali (apt):**
+
+```bash
+curl -fsSL https://haidersama.github.io/hardness/apt/hardness-archive-keyring.gpg \
+  | sudo tee /usr/share/keyrings/hardness-archive-keyring.gpg > /dev/null
+echo "deb [signed-by=/usr/share/keyrings/hardness-archive-keyring.gpg] https://haidersama.github.io/hardness/apt stable main" \
+  | sudo tee /etc/apt/sources.list.d/hardness.list
+sudo apt update && sudo apt install hardness
+```
+
+After this one-time setup, `sudo apt upgrade` keeps hardness up to date.
+
+**RHEL, Rocky, Alma, Fedora (rpm):** download the `.rpm` for your architecture from the [latest release](https://github.com/haidersama/hardness/releases/latest) and run `sudo dnf install ./hardness_*.rpm`.
+
+**With Go 1.22+:**
+
+```bash
+go install github.com/haidersama/hardness@latest
+sudo install -m 0755 "$(go env GOPATH)/bin/hardness" /usr/local/bin/hardness   # so sudo can find it
+```
+
+**Any Linux (`amd64` or `arm64`):** use the release archive.
 
 ```bash
 VERSION="0.1.0-beta.1"
@@ -34,12 +55,6 @@ ARCH="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
 curl -fsSL -O "https://github.com/haidersama/hardness/releases/download/v${VERSION}/hardness_${VERSION}_linux_${ARCH}.tar.gz"
 tar -xzf "hardness_${VERSION}_linux_${ARCH}.tar.gz"
 sudo install -m 0755 "hardness_${VERSION}_linux_${ARCH}/hardness" /usr/local/bin/hardness
-```
-
-Or build it yourself with Go 1.22+:
-
-```bash
-go install github.com/haidersama/hardness@latest
 ```
 
 ---
