@@ -45,7 +45,20 @@ func TemplatesDir() string {
 	return filepath.Join(DataDir(""), "templates")
 }
 
-// UpdateCacheFile stores the result of the last online version check.
+// UpdateCacheFile stores the result of the last online version check. It
+// lives in the user's cache directory (~/.cache/hardness, /root/.cache/hardness
+// for root), never in the data directory, so read-only runs such as
+// `audit` and `fix --dry-run` don't create /var/lib/hardness.
+// HARDNESS_CACHE_DIR overrides it; "" disables caching when no cache
+// directory is available.
 func UpdateCacheFile() string {
-	return filepath.Join(DataDir(""), "update-check.json")
+	dir := os.Getenv("HARDNESS_CACHE_DIR")
+	if dir == "" {
+		base, err := os.UserCacheDir()
+		if err != nil {
+			return ""
+		}
+		dir = filepath.Join(base, "hardness")
+	}
+	return filepath.Join(dir, "update-check.json")
 }
