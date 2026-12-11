@@ -1,16 +1,16 @@
 id: auth-sudoers-nopasswd-absent
 info:
-  name: No NOPASSWD rules in /etc/sudoers
+  name: No NOPASSWD rules in /etc/sudoers or /etc/sudoers.d
   author: hardness
   description: >
     NOPASSWD rules let any compromise of the named account become root
-    without a second factor of knowledge. Only /etc/sudoers is scanned;
-    review /etc/sudoers.d/* separately, because cloud images often place
-    NOPASSWD rules there.
+    without a second factor of knowledge. Both /etc/sudoers and every file
+    in /etc/sudoers.d are scanned, because cloud images usually place their
+    NOPASSWD rule there (e.g. 90-cloud-init-users).
   severity: medium
   remediation: >
-    Remove NOPASSWD tags from /etc/sudoers (and review /etc/sudoers.d/*)
-    using visudo.
+    Remove NOPASSWD tags with 'visudo' (main file) or 'visudo -f
+    /etc/sudoers.d/<file>' for the file named in the finding.
   references:
     - "sudoers(5) manual page"
   classification:
@@ -20,11 +20,13 @@ info:
 detect:
   type: file-grep
   path: "/etc/sudoers"
+  extra_paths:
+    - "/etc/sudoers.d/*"
   pattern: '(?m)^[^#\n]*\bNOPASSWD\b'
   match: "absent"
   if_missing: "skip"
-  pass_message: "no NOPASSWD rules found in /etc/sudoers"
-  fail_message: "a NOPASSWD rule exists in /etc/sudoers"
+  pass_message: "no NOPASSWD rules found in /etc/sudoers or /etc/sudoers.d"
+  fail_message: "a NOPASSWD rule exists in the sudoers configuration"
 
 examples:
   - name: password-required rules pass

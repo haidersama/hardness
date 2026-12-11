@@ -5,14 +5,14 @@ info:
   description: >
     cramfs is a legacy compressed read-only filesystem that is almost never
     used on servers; unneeded filesystem drivers are kernel attack surface
-    that can be triggered by mounting a crafted image. This template manages
-    its own drop-in file (/etc/modprobe.d/hardness-cramfs.conf); a module
-    already disabled through a different modprobe.d file still reports FAIL
-    until this file exists, which is harmless.
+    that can be triggered by mounting a crafted image. The fix writes its
+    own drop-in (/etc/modprobe.d/hardness-cramfs.conf); a module already
+    blocked by an 'install cramfs /bin/false' (or /bin/true) rule in any
+    modprobe.d file passes without changes.
   severity: low
   remediation: >
-    Create /etc/modprobe.d/hardness-cramfs.conf containing 'install cramfs
-    /bin/true' and unload the module.
+    Add 'install cramfs /bin/false' (and optionally 'blacklist cramfs') to a
+    file in /etc/modprobe.d/, then unload the module.
   references:
     - "modprobe.d(5) manual page"
   classification:
@@ -20,40 +20,55 @@ info:
   tags: [modules, kernel, linux]
 
 detect:
-  type: file-set-line
-  path: "/etc/modprobe.d/hardness-cramfs.conf"
-  match_pattern: '^\s*install\s+cramfs\s'
-  desired_line: "install cramfs /bin/true"
-  pass_message: "cramfs is blocked from loading (/etc/modprobe.d/hardness-cramfs.conf)"
-  fail_message: "cramfs can still be loaded (no 'install cramfs /bin/true' rule in /etc/modprobe.d/hardness-cramfs.conf)"
+  type: file-grep
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+cramfs\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "cramfs is blocked from loading by a modprobe.d install rule"
+  fail_message: "cramfs can still be loaded (no 'install cramfs /bin/false' rule in modprobe.d)"
 
 fix:
   type: file-set-line
   path: "/etc/modprobe.d/hardness-cramfs.conf"
   match_pattern: '^\s*install\s+cramfs\s'
-  desired_line: "install cramfs /bin/true"
+  desired_line: "install cramfs /bin/false"
 
 rollback:
   type: file-set-line
   path: "/etc/modprobe.d/hardness-cramfs.conf"
   match_pattern: '^\s*install\s+cramfs\s'
-  desired_line: "install cramfs /bin/true"
+  desired_line: "install cramfs /bin/false"
 
 post_fix_note: "This stops future loads only. If cramfs is already loaded, unload it with 'modprobe -r cramfs' or reboot."
 
 examples:
-  - name: exact rule passes
+  - name: false rule passes
     expect: pass
-    content: "install cramfs /bin/true\n"
-  - name: rule with extra whitespace and crlf passes
+    content: "install cramfs /bin/false\n"
+  - name: legacy true rule passes
     expect: pass
-    content: "  install cramfs /bin/true  \r\n"
+    content: "# hardening\ninstall cramfs /usr/bin/true\n"
+  - name: extra whitespace and crlf passes
+    expect: pass
+    content: "blacklist cramfs\r\n  install\tcramfs  /bin/false  \r\n"
+  - name: blacklist only fails
+    expect: fail
+    content: "blacklist cramfs\n"
   - name: different command fails
     expect: fail
     content: "install cramfs /sbin/modprobe --ignore-install cramfs\n"
   - name: commented rule fails
     expect: fail
-    content: "# install cramfs /bin/true\n"
+    content: "# install cramfs /bin/false\n"
   - name: empty file fails
     expect: fail
+    content: ""
+  - name: no modprobe.d files skips
+    expect: skip
+    missing: true
     content: ""

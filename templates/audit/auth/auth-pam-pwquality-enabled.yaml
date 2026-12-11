@@ -1,0 +1,51 @@
+id: auth-pam-pwquality-enabled
+info:
+  name: pam_pwquality is enabled in the PAM password stack
+  author: hardness
+  description: >
+    pwquality.conf rules (minlen, difok, maxrepeat, dictcheck) are only
+    enforced when pam_pwquality.so is called from the PAM password stack.
+    Without it users can set trivially guessable passwords whatever
+    pwquality.conf says. Checks /etc/pam.d/common-password (Debian/Ubuntu)
+    and system-auth / password-auth (RHEL family).
+  severity: medium
+  remediation: >
+    Debian/Ubuntu: install libpam-pwquality, which adds pam_pwquality.so to
+    /etc/pam.d/common-password through pam-auth-update. RHEL family: it is
+    part of the default authselect profiles; re-select the profile if it was
+    removed.
+  references:
+    - "pam_pwquality(8) manual page"
+  classification:
+    cwe: ["CWE-521"]
+  tags: [auth, pam, linux]
+
+detect:
+  type: file-grep
+  path: "/etc/pam.d/common-password"
+  extra_paths:
+    - "/etc/pam.d/system-auth"
+    - "/etc/pam.d/password-auth"
+  pattern: '(?m)^\s*-?password\s+(\[[^\]\n]*\]|\S+)\s+(\S*/)?pam_pwquality\.so\b'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "pam_pwquality is called from the PAM password stack"
+  fail_message: "pam_pwquality is not enabled in the PAM password stack"
+
+examples:
+  - name: debian requisite line passes
+    expect: pass
+    content: "password\trequisite\t\t\tpam_pwquality.so retry=3\npassword [success=1 default=ignore] pam_unix.so obscure yescrypt\n"
+  - name: rhel optional dash line passes
+    expect: pass
+    content: "-password requisite pam_pwquality.so local_users_only\n"
+  - name: pam_unix only fails
+    expect: fail
+    content: "password [success=1 default=ignore] pam_unix.so obscure yescrypt\n"
+  - name: commented fails
+    expect: fail
+    content: "# password requisite pam_pwquality.so retry=3\n"
+  - name: no pam files skips
+    expect: skip
+    missing: true
+    content: ""

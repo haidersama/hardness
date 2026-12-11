@@ -5,14 +5,14 @@ info:
   description: >
     hfs is the classic Mac OS filesystem driver and is rarely needed;
     unneeded filesystem drivers are kernel attack surface reachable by
-    mounting a crafted image. This template manages its own drop-in file
-    (/etc/modprobe.d/hardness-hfs.conf); a module already disabled through a
-    different modprobe.d file still reports FAIL until this file exists,
-    which is harmless.
+    mounting a crafted image. The fix writes its own drop-in
+    (/etc/modprobe.d/hardness-hfs.conf); a module already blocked by an
+    'install hfs /bin/false' (or /bin/true) rule in any modprobe.d file
+    passes without changes.
   severity: low
   remediation: >
-    Create /etc/modprobe.d/hardness-hfs.conf containing 'install hfs
-    /bin/true' and unload the module.
+    Add 'install hfs /bin/false' (and optionally 'blacklist hfs') to a file
+    in /etc/modprobe.d/, then unload the module.
   references:
     - "modprobe.d(5) manual page"
   classification:
@@ -20,40 +20,55 @@ info:
   tags: [modules, kernel, linux]
 
 detect:
-  type: file-set-line
-  path: "/etc/modprobe.d/hardness-hfs.conf"
-  match_pattern: '^\s*install\s+hfs\s'
-  desired_line: "install hfs /bin/true"
-  pass_message: "hfs is blocked from loading (/etc/modprobe.d/hardness-hfs.conf)"
-  fail_message: "hfs can still be loaded (no 'install hfs /bin/true' rule in /etc/modprobe.d/hardness-hfs.conf)"
+  type: file-grep
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+hfs\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "hfs is blocked from loading by a modprobe.d install rule"
+  fail_message: "hfs can still be loaded (no 'install hfs /bin/false' rule in modprobe.d)"
 
 fix:
   type: file-set-line
   path: "/etc/modprobe.d/hardness-hfs.conf"
   match_pattern: '^\s*install\s+hfs\s'
-  desired_line: "install hfs /bin/true"
+  desired_line: "install hfs /bin/false"
 
 rollback:
   type: file-set-line
   path: "/etc/modprobe.d/hardness-hfs.conf"
   match_pattern: '^\s*install\s+hfs\s'
-  desired_line: "install hfs /bin/true"
+  desired_line: "install hfs /bin/false"
 
 post_fix_note: "This stops future loads only. If hfs is already loaded, unload it with 'modprobe -r hfs' or reboot."
 
 examples:
-  - name: exact rule passes
+  - name: false rule passes
     expect: pass
-    content: "install hfs /bin/true\n"
-  - name: rule with extra whitespace and crlf passes
+    content: "install hfs /bin/false\n"
+  - name: legacy true rule passes
     expect: pass
-    content: "  install hfs /bin/true  \r\n"
+    content: "# hardening\ninstall hfs /usr/bin/true\n"
+  - name: extra whitespace and crlf passes
+    expect: pass
+    content: "blacklist hfs\r\n  install\thfs  /bin/false  \r\n"
+  - name: blacklist only fails
+    expect: fail
+    content: "blacklist hfs\n"
   - name: different command fails
     expect: fail
     content: "install hfs /sbin/modprobe --ignore-install hfs\n"
   - name: commented rule fails
     expect: fail
-    content: "# install hfs /bin/true\n"
+    content: "# install hfs /bin/false\n"
   - name: empty file fails
     expect: fail
+    content: ""
+  - name: no modprobe.d files skips
+    expect: skip
+    missing: true
     content: ""

@@ -5,14 +5,14 @@ info:
   description: >
     jffs2 is a flash filesystem for embedded devices and has no use on
     typical servers; unneeded filesystem drivers are kernel attack surface
-    reachable by mounting a crafted image. This template manages its own
-    drop-in file (/etc/modprobe.d/hardness-jffs2.conf); a module already
-    disabled through a different modprobe.d file still reports FAIL until
-    this file exists, which is harmless.
+    reachable by mounting a crafted image. The fix writes its own drop-in
+    (/etc/modprobe.d/hardness-jffs2.conf); a module already blocked by an
+    'install jffs2 /bin/false' (or /bin/true) rule in any modprobe.d file
+    passes without changes.
   severity: low
   remediation: >
-    Create /etc/modprobe.d/hardness-jffs2.conf containing 'install jffs2
-    /bin/true' and unload the module.
+    Add 'install jffs2 /bin/false' (and optionally 'blacklist jffs2') to a
+    file in /etc/modprobe.d/, then unload the module.
   references:
     - "modprobe.d(5) manual page"
   classification:
@@ -20,40 +20,55 @@ info:
   tags: [modules, kernel, linux]
 
 detect:
-  type: file-set-line
-  path: "/etc/modprobe.d/hardness-jffs2.conf"
-  match_pattern: '^\s*install\s+jffs2\s'
-  desired_line: "install jffs2 /bin/true"
-  pass_message: "jffs2 is blocked from loading (/etc/modprobe.d/hardness-jffs2.conf)"
-  fail_message: "jffs2 can still be loaded (no 'install jffs2 /bin/true' rule in /etc/modprobe.d/hardness-jffs2.conf)"
+  type: file-grep
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+jffs2\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "jffs2 is blocked from loading by a modprobe.d install rule"
+  fail_message: "jffs2 can still be loaded (no 'install jffs2 /bin/false' rule in modprobe.d)"
 
 fix:
   type: file-set-line
   path: "/etc/modprobe.d/hardness-jffs2.conf"
   match_pattern: '^\s*install\s+jffs2\s'
-  desired_line: "install jffs2 /bin/true"
+  desired_line: "install jffs2 /bin/false"
 
 rollback:
   type: file-set-line
   path: "/etc/modprobe.d/hardness-jffs2.conf"
   match_pattern: '^\s*install\s+jffs2\s'
-  desired_line: "install jffs2 /bin/true"
+  desired_line: "install jffs2 /bin/false"
 
 post_fix_note: "This stops future loads only. If jffs2 is already loaded, unload it with 'modprobe -r jffs2' or reboot."
 
 examples:
-  - name: exact rule passes
+  - name: false rule passes
     expect: pass
-    content: "install jffs2 /bin/true\n"
-  - name: rule with extra whitespace and crlf passes
+    content: "install jffs2 /bin/false\n"
+  - name: legacy true rule passes
     expect: pass
-    content: "  install jffs2 /bin/true  \r\n"
+    content: "# hardening\ninstall jffs2 /usr/bin/true\n"
+  - name: extra whitespace and crlf passes
+    expect: pass
+    content: "blacklist jffs2\r\n  install\tjffs2  /bin/false  \r\n"
+  - name: blacklist only fails
+    expect: fail
+    content: "blacklist jffs2\n"
   - name: different command fails
     expect: fail
     content: "install jffs2 /sbin/modprobe --ignore-install jffs2\n"
   - name: commented rule fails
     expect: fail
-    content: "# install jffs2 /bin/true\n"
+    content: "# install jffs2 /bin/false\n"
   - name: empty file fails
     expect: fail
+    content: ""
+  - name: no modprobe.d files skips
+    expect: skip
+    missing: true
     content: ""

@@ -5,14 +5,14 @@ info:
   description: >
     hfsplus is the Mac OS Extended filesystem driver and is rarely needed on
     servers; unneeded filesystem drivers are kernel attack surface reachable
-    by mounting a crafted image. This template manages its own drop-in file
-    (/etc/modprobe.d/hardness-hfsplus.conf); a module already disabled
-    through a different modprobe.d file still reports FAIL until this file
-    exists, which is harmless.
+    by mounting a crafted image. The fix writes its own drop-in
+    (/etc/modprobe.d/hardness-hfsplus.conf); a module already blocked by an
+    'install hfsplus /bin/false' (or /bin/true) rule in any modprobe.d file
+    passes without changes.
   severity: low
   remediation: >
-    Create /etc/modprobe.d/hardness-hfsplus.conf containing 'install hfsplus
-    /bin/true' and unload the module.
+    Add 'install hfsplus /bin/false' (and optionally 'blacklist hfsplus') to
+    a file in /etc/modprobe.d/, then unload the module.
   references:
     - "modprobe.d(5) manual page"
   classification:
@@ -20,40 +20,55 @@ info:
   tags: [modules, kernel, linux]
 
 detect:
-  type: file-set-line
-  path: "/etc/modprobe.d/hardness-hfsplus.conf"
-  match_pattern: '^\s*install\s+hfsplus\s'
-  desired_line: "install hfsplus /bin/true"
-  pass_message: "hfsplus is blocked from loading (/etc/modprobe.d/hardness-hfsplus.conf)"
-  fail_message: "hfsplus can still be loaded (no 'install hfsplus /bin/true' rule in /etc/modprobe.d/hardness-hfsplus.conf)"
+  type: file-grep
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+hfsplus\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "hfsplus is blocked from loading by a modprobe.d install rule"
+  fail_message: "hfsplus can still be loaded (no 'install hfsplus /bin/false' rule in modprobe.d)"
 
 fix:
   type: file-set-line
   path: "/etc/modprobe.d/hardness-hfsplus.conf"
   match_pattern: '^\s*install\s+hfsplus\s'
-  desired_line: "install hfsplus /bin/true"
+  desired_line: "install hfsplus /bin/false"
 
 rollback:
   type: file-set-line
   path: "/etc/modprobe.d/hardness-hfsplus.conf"
   match_pattern: '^\s*install\s+hfsplus\s'
-  desired_line: "install hfsplus /bin/true"
+  desired_line: "install hfsplus /bin/false"
 
 post_fix_note: "This stops future loads only. If hfsplus is already loaded, unload it with 'modprobe -r hfsplus' or reboot."
 
 examples:
-  - name: exact rule passes
+  - name: false rule passes
     expect: pass
-    content: "install hfsplus /bin/true\n"
-  - name: rule with extra whitespace and crlf passes
+    content: "install hfsplus /bin/false\n"
+  - name: legacy true rule passes
     expect: pass
-    content: "  install hfsplus /bin/true  \r\n"
+    content: "# hardening\ninstall hfsplus /usr/bin/true\n"
+  - name: extra whitespace and crlf passes
+    expect: pass
+    content: "blacklist hfsplus\r\n  install\thfsplus  /bin/false  \r\n"
+  - name: blacklist only fails
+    expect: fail
+    content: "blacklist hfsplus\n"
   - name: different command fails
     expect: fail
     content: "install hfsplus /sbin/modprobe --ignore-install hfsplus\n"
   - name: commented rule fails
     expect: fail
-    content: "# install hfsplus /bin/true\n"
+    content: "# install hfsplus /bin/false\n"
   - name: empty file fails
     expect: fail
+    content: ""
+  - name: no modprobe.d files skips
+    expect: skip
+    missing: true
     content: ""

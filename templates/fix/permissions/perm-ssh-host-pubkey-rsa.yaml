@@ -1,0 +1,42 @@
+id: perm-ssh-host-pubkey-rsa
+info:
+  name: SSH RSA host public key permissions
+  author: hardness
+  description: >
+    The RSA host public key is what clients pin in known_hosts. If a
+    non-root user can overwrite it, they can swap in a key that does not
+    match the private key, which breaks host verification for clients that
+    fetch keys from the server (ssh-keyscan, SSHFP and CA signing workflows)
+    and can be used to mask a later key substitution.
+  severity: low
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on
+    /etc/ssh/ssh_host_rsa_key.pub.
+  references:
+    - "OpenSSH sshd(8) manual page"
+  classification:
+    cwe: ["CWE-732", "CWE-345"]
+  tags: [permissions, ssh, linux]
+
+detect:
+  type: file-permission
+  path: "/etc/ssh/ssh_host_rsa_key.pub"
+  max_mode: "0644"
+  owner: "root"
+  group:
+    - root
+  if_missing: "skip"
+  pass_message: "/etc/ssh/ssh_host_rsa_key.pub permissions are 0644 or stricter"
+  fail_message: "/etc/ssh/ssh_host_rsa_key.pub permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: "/etc/ssh/ssh_host_rsa_key.pub"
+  max_mode: "0644"
+  owner: "root"
+  group:
+    - root
+
+rollback:
+  type: file-permission
+  path: "/etc/ssh/ssh_host_rsa_key.pub"

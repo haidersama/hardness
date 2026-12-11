@@ -1,0 +1,52 @@
+id: system-motd-no-os-leak
+info:
+  name: Message of the day (/etc/motd) does not leak OS details
+  author: hardness
+  description: >
+    Checks /etc/motd, which is shown to every user after login, for the
+    distribution name or OS/kernel escape tokens (\m, \r, \s, \S, \v).
+    Version details help anyone who gains a low-privileged shell pick a
+    matching local exploit. Ubuntu builds its dynamic motd under /run, so
+    only the static /etc/motd file is checked here.
+  severity: info
+  remediation: >
+    Replace the contents of /etc/motd with a generic authorized-use notice
+    that does not name the OS or its version.
+  references:
+    - "motd(5) manual page"
+  classification:
+    cwe: ["CWE-200"]
+  tags: [system, banner, linux]
+
+detect:
+  type: file-grep
+  path: "/etc/motd"
+  pattern: '(?i)\\[mrsv]|\b(ubuntu|debian|centos|red hat|rhel|fedora|rocky|almalinux|oracle linux|suse|amazon linux|alpine|arch linux|kali|linux mint|raspbian)\b'
+  match: "absent"
+  if_missing: "skip"
+  pass_message: "/etc/motd does not name the OS or expose OS/kernel escape tokens"
+  fail_message: "/etc/motd names the OS or contains OS/kernel escape tokens (\\s, \\S, \\r, \\m or \\v)"
+
+examples:
+  - name: generic banner passes
+    expect: pass
+    content: "Authorized use only.\n"
+  - name: empty file passes
+    expect: pass
+    content: ""
+  - name: release leak fails
+    expect: fail
+    content: "Ubuntu \\r (\\m) \\n\n"
+  - name: stock ubuntu banner fails
+    expect: fail
+    content: "Ubuntu 24.04.1 LTS \\n \\l\n\n"
+  - name: fedora pretty-name escape fails
+    expect: fail
+    content: "\\S\nKernel on an \\l\n"
+  - name: hostname and tty escapes only pass
+    expect: pass
+    content: "Authorized access only. \\n \\l\n"
+  - name: missing file skips
+    expect: skip
+    missing: true
+    content: ""

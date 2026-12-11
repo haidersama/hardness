@@ -1,0 +1,48 @@
+id: auth-sudoers-authenticate-required
+info:
+  name: sudo authentication is not disabled with !authenticate
+  author: hardness
+  description: >
+    'Defaults !authenticate' (or '!authenticate' on a rule) turns off the
+    password prompt for every matching sudo call, exactly like NOPASSWD but
+    easier to miss in review. Any compromise of a matching account becomes
+    root without knowing its password. /etc/sudoers and the files in
+    /etc/sudoers.d are scanned.
+  severity: high
+  remediation: >
+    Remove '!authenticate' from /etc/sudoers and /etc/sudoers.d/* using
+    visudo.
+  references:
+    - "sudoers(5) manual page"
+  classification:
+    cwe: ["CWE-250", "CWE-306"]
+  tags: [auth, sudo, linux]
+
+detect:
+  type: file-grep
+  path: "/etc/sudoers"
+  extra_paths:
+    - "/etc/sudoers.d/*"
+  pattern: '(?m)^[^#\n]*!\s*authenticate\b'
+  match: "absent"
+  if_missing: "skip"
+  pass_message: "sudo authentication is not disabled anywhere"
+  fail_message: "'!authenticate' disables sudo password checks in the sudoers configuration"
+
+examples:
+  - name: normal rules pass
+    expect: pass
+    content: "Defaults env_reset\n%sudo ALL=(ALL:ALL) ALL\n"
+  - name: commented setting passes
+    expect: pass
+    content: "# Defaults !authenticate\n"
+  - name: global defaults fails
+    expect: fail
+    content: "Defaults !authenticate\n"
+  - name: per-user defaults fails
+    expect: fail
+    content: "Defaults:deploy\t!authenticate\n"
+  - name: missing file skips
+    expect: skip
+    missing: true
+    content: ""

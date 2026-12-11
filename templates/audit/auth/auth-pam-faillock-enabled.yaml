@@ -1,0 +1,55 @@
+id: auth-pam-faillock-enabled
+info:
+  name: pam_faillock is enabled in the PAM auth stack
+  author: hardness
+  description: >
+    faillock.conf settings (deny, unlock_time) only take effect when
+    pam_faillock.so is called from the PAM auth stack. Without it, online
+    password guessing against local accounts (console, su, sshd with
+    password logins) is never throttled, however strict faillock.conf looks.
+    Checks /etc/pam.d/common-auth (Debian/Ubuntu) and system-auth /
+    password-auth (RHEL family).
+  severity: medium
+  remediation: >
+    RHEL family: 'authselect enable-feature with-faillock'. Debian/Ubuntu:
+    add pam_faillock.so (preauth, authfail and authsucc lines) to
+    /etc/pam.d/common-auth, or enable it with 'pam-auth-update'. Keep a root
+    session open while testing.
+  references:
+    - "pam_faillock(8) manual page"
+  classification:
+    cwe: ["CWE-307"]
+  tags: [auth, pam, linux]
+
+detect:
+  type: file-grep
+  path: "/etc/pam.d/common-auth"
+  extra_paths:
+    - "/etc/pam.d/system-auth"
+    - "/etc/pam.d/password-auth"
+  pattern: '(?m)^\s*-?auth\s+(\[[^\]\n]*\]|\S+)\s+(\S*/)?pam_faillock\.so\b'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "pam_faillock is called from the PAM auth stack"
+  fail_message: "pam_faillock is not enabled in the PAM auth stack"
+
+examples:
+  - name: rhel authselect style passes
+    expect: pass
+    content: "auth required pam_env.so\nauth required pam_faillock.so preauth silent\nauth sufficient pam_unix.so\n"
+  - name: debian bracket control passes
+    expect: pass
+    content: "auth\t[default=die]\tpam_faillock.so authfail\n"
+  - name: full module path passes
+    expect: pass
+    content: "auth required /lib/security/pam_faillock.so preauth\r\n"
+  - name: commented line fails
+    expect: fail
+    content: "#auth required pam_faillock.so preauth\nauth required pam_unix.so\n"
+  - name: only account line fails
+    expect: fail
+    content: "account required pam_faillock.so\n"
+  - name: no pam files skips
+    expect: skip
+    missing: true
+    content: ""

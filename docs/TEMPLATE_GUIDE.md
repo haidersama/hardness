@@ -27,7 +27,7 @@ This guide defines the authoring standard for all templates under `templates/` a
 5. **Use the effective value, not a raw grep.**
    - Use `ssh-directive` for `sshd_config` (handles `Include`, first-wins ordering, `Match` exclusion, and OpenSSH defaults).
    - Use `config-value` for `KEY value` / `KEY=value` config files.
-   - Use `file-grep` only for straightforward presence/absence checks, always anchored with `(?m)^\s*...`.
+   - Use `file-grep` only for straightforward presence/absence checks, always anchored with `(?m)^\s*...`. When a setting may live in drop-in files, give `path` a glob or list the drop-ins in `extra_paths` (e.g. `/etc/sudoers.d/*`); `hardness lint` runs examples against the fixture only.
 
 6. **No clever regex.**
    - If matching requires negation tricks or field parsing (such as "non-root UID 0 in `/etc/passwd`"), use or build a small purpose-built action (like `passwd-check`) instead of an unreadable regex.
@@ -85,8 +85,8 @@ This guide defines the authoring standard for all templates under `templates/` a
 Future expansions should follow this guide and extend the typed action engine cleanly rather than adding shell execution:
 
 * **SSH crypto policy checks:** `Ciphers`, `MACs`, `KexAlgorithms` in `ssh-directive` (needs list operators such as `must_not_include` / `subset_of`).
-* **Privilege & PAM checks:** *(partly done)* `auth-sudoers-use-pty`, `auth-sudoers-nopasswd-absent`, `auth-faillock-deny`, `auth-pwquality-minlen` exist, but they read a single file. Still needed: a directory-aware scan so `/etc/sudoers.d/*` is covered, and PAM stack inspection (is `pam_faillock` / `pam_pwquality` actually enabled).
+* **Privilege & PAM checks:** *(mostly done)* sudoers templates scan `/etc/sudoers` plus `/etc/sudoers.d/*` via `file-grep` `extra_paths`, and `auth-pam-faillock-enabled` / `auth-pam-pwquality-enabled` confirm the modules are in the PAM stack. Still needed: `pwquality.conf.d/*` precedence in `config-value`, and PAM module arguments that override the .conf files (e.g. `pam_faillock.so deny=10`).
 * **System services & updates:** `auditd` presence/rules, `unattended-upgrades` status, firewall default-deny detection (`ufw` / `nftables`).
-* **Kernel modules & filesystem:** *(partly done)* `modules-*-disabled` templates write their own `/etc/modprobe.d/hardness-<module>.conf`. Still needed: detect a module disabled through *any* modprobe.d file or `blacklist` line (they report FAIL until their own drop-in exists), mount option audits (`/tmp` `noexec`, `nosuid`, `nodev` — audit-only), and SUID/world-writable file audits (requires a bounded `fs-scan` action with depth/time limits and path exclusions).
+* **Kernel modules & filesystem:** *(partly done)* `modules-*-disabled` templates detect an `install <module> /bin/false|/bin/true` rule in any modprobe.d directory and write their own `/etc/modprobe.d/hardness-<module>.conf` when it is missing. Still needed: detecting whether the module is currently loaded (`/sys/module/<name>`), mount option audits (`/tmp` `noexec`, `nosuid`, `nodev` — audit-only), and SUID/world-writable file audits (requires a bounded `fs-scan` action with depth/time limits and path exclusions).
 * **Service inspection:** Read-only `service-state` action querying systemd unit state without invoking arbitrary shell commands.
 * **Targeting & profiles:** Distro-family `os:` filtering, compliance profiles (`level1` / `level2`), and an `--exclude` / `--exclude-id` flag.

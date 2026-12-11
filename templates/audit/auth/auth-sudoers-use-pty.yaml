@@ -5,11 +5,12 @@ info:
   description: >
     With use_pty a command started through sudo gets its own pseudo-
     terminal, which stops a background process of the command from injecting
-    keystrokes into the parent terminal after sudo exits. Only /etc/sudoers
-    is scanned; files in /etc/sudoers.d are not read by this template.
+    keystrokes into the parent terminal after sudo exits. /etc/sudoers and
+    the files in /etc/sudoers.d are scanned.
   severity: low
   remediation: >
-    Add 'Defaults use_pty' to /etc/sudoers using visudo.
+    Add 'Defaults use_pty' to /etc/sudoers (or a file in /etc/sudoers.d)
+    using visudo.
   references:
     - "sudoers(5) manual page"
   classification:
@@ -19,11 +20,13 @@ info:
 detect:
   type: file-grep
   path: "/etc/sudoers"
+  extra_paths:
+    - "/etc/sudoers.d/*"
   pattern: '(?m)^\s*Defaults\b[^#\n]*[\s,]use_pty\b'
   match: "present"
   if_missing: "skip"
-  pass_message: "sudo use_pty is enabled in /etc/sudoers"
-  fail_message: "sudo use_pty is not enabled in /etc/sudoers"
+  pass_message: "sudo use_pty is enabled in the sudoers configuration"
+  fail_message: "sudo use_pty is not enabled in /etc/sudoers or /etc/sudoers.d"
 
 examples:
   - name: plain defaults line passes

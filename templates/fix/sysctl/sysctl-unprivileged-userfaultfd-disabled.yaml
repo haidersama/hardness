@@ -1,0 +1,38 @@
+id: sysctl-unprivileged-userfaultfd-disabled
+info:
+  name: Unprivileged userfaultfd disabled
+  author: hardness
+  description: >
+    userfaultfd lets a process pause the kernel at a chosen page fault, which
+    exploit writers use to win race conditions in kernel bugs reliably.
+    With vm.unprivileged_userfaultfd = 0 only privileged processes may
+    handle kernel-mode faults. The parameter exists on kernels 5.2 and
+    newer, and 0 is already the default on most current distributions.
+  severity: low
+  remediation: >
+    Set vm.unprivileged_userfaultfd = 0.
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/sysctl/vm.rst"
+  classification:
+    cwe: ["CWE-362"]
+  tags: [sysctl, kernel, memory, linux]
+
+detect:
+  type: sysctl
+  key: "vm.unprivileged_userfaultfd"
+  desired: "0"
+  if_missing: "skip"
+  pass_message: "unprivileged userfaultfd is disabled"
+  fail_message: "unprivileged userfaultfd is allowed"
+
+fix:
+  type: sysctl
+  key: "vm.unprivileged_userfaultfd"
+  desired: "0"
+
+rollback:
+  type: sysctl
+  key: "vm.unprivileged_userfaultfd"
+  desired: "0"
+
+post_fix_note: "Unprivileged live-migration tools such as CRIU (when not run as root) may need userfaultfd; roll back if they break."

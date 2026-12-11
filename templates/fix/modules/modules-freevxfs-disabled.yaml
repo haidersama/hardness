@@ -5,14 +5,14 @@ info:
   description: >
     freevxfs implements the Veritas VxFS filesystem, which is rarely needed;
     unneeded filesystem drivers are kernel attack surface reachable by
-    mounting a crafted image. This template manages its own drop-in file
-    (/etc/modprobe.d/hardness-freevxfs.conf); a module already disabled
-    through a different modprobe.d file still reports FAIL until this file
-    exists, which is harmless.
+    mounting a crafted image. The fix writes its own drop-in
+    (/etc/modprobe.d/hardness-freevxfs.conf); a module already blocked by an
+    'install freevxfs /bin/false' (or /bin/true) rule in any modprobe.d file
+    passes without changes.
   severity: low
   remediation: >
-    Create /etc/modprobe.d/hardness-freevxfs.conf containing 'install
-    freevxfs /bin/true' and unload the module.
+    Add 'install freevxfs /bin/false' (and optionally 'blacklist freevxfs')
+    to a file in /etc/modprobe.d/, then unload the module.
   references:
     - "modprobe.d(5) manual page"
   classification:
@@ -20,40 +20,55 @@ info:
   tags: [modules, kernel, linux]
 
 detect:
-  type: file-set-line
-  path: "/etc/modprobe.d/hardness-freevxfs.conf"
-  match_pattern: '^\s*install\s+freevxfs\s'
-  desired_line: "install freevxfs /bin/true"
-  pass_message: "freevxfs is blocked from loading (/etc/modprobe.d/hardness-freevxfs.conf)"
-  fail_message: "freevxfs can still be loaded (no 'install freevxfs /bin/true' rule in /etc/modprobe.d/hardness-freevxfs.conf)"
+  type: file-grep
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+freevxfs\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "freevxfs is blocked from loading by a modprobe.d install rule"
+  fail_message: "freevxfs can still be loaded (no 'install freevxfs /bin/false' rule in modprobe.d)"
 
 fix:
   type: file-set-line
   path: "/etc/modprobe.d/hardness-freevxfs.conf"
   match_pattern: '^\s*install\s+freevxfs\s'
-  desired_line: "install freevxfs /bin/true"
+  desired_line: "install freevxfs /bin/false"
 
 rollback:
   type: file-set-line
   path: "/etc/modprobe.d/hardness-freevxfs.conf"
   match_pattern: '^\s*install\s+freevxfs\s'
-  desired_line: "install freevxfs /bin/true"
+  desired_line: "install freevxfs /bin/false"
 
 post_fix_note: "This stops future loads only. If freevxfs is already loaded, unload it with 'modprobe -r freevxfs' or reboot."
 
 examples:
-  - name: exact rule passes
+  - name: false rule passes
     expect: pass
-    content: "install freevxfs /bin/true\n"
-  - name: rule with extra whitespace and crlf passes
+    content: "install freevxfs /bin/false\n"
+  - name: legacy true rule passes
     expect: pass
-    content: "  install freevxfs /bin/true  \r\n"
+    content: "# hardening\ninstall freevxfs /usr/bin/true\n"
+  - name: extra whitespace and crlf passes
+    expect: pass
+    content: "blacklist freevxfs\r\n  install\tfreevxfs  /bin/false  \r\n"
+  - name: blacklist only fails
+    expect: fail
+    content: "blacklist freevxfs\n"
   - name: different command fails
     expect: fail
     content: "install freevxfs /sbin/modprobe --ignore-install freevxfs\n"
   - name: commented rule fails
     expect: fail
-    content: "# install freevxfs /bin/true\n"
+    content: "# install freevxfs /bin/false\n"
   - name: empty file fails
     expect: fail
+    content: ""
+  - name: no modprobe.d files skips
+    expect: skip
+    missing: true
     content: ""

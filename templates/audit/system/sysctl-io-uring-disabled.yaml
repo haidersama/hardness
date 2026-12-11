@@ -1,0 +1,30 @@
+id: sysctl-io-uring-disabled
+info:
+  name: io_uring restricted for unprivileged users (audit-only)
+  author: hardness
+  description: >
+    Checks that kernel.io_uring_disabled is >= 1. io_uring has been one of
+    the largest sources of local kernel privilege-escalation bugs, and
+    several vendors disable it by default. Value 1 limits it to privileged
+    processes (and the group in kernel.io_uring_group); 2 disables it
+    entirely. Some databases and async runtimes use io_uring for
+    performance, so this is audit-only. The parameter exists on kernels 6.6
+    and newer.
+  severity: low
+  remediation: >
+    After confirming no workload depends on io_uring, set
+    kernel.io_uring_disabled = 1 (or 2) in /etc/sysctl.d/.
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/sysctl/kernel.rst"
+  classification:
+    cwe: ["CWE-269"]
+  tags: [sysctl, kernel, linux]
+
+detect:
+  type: sysctl
+  key: "kernel.io_uring_disabled"
+  op: "ge"
+  desired: "1"
+  if_missing: "skip"
+  pass_message: "io_uring is restricted for unprivileged users"
+  fail_message: "io_uring is available to unprivileged users"

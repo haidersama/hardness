@@ -1,0 +1,46 @@
+id: auth-pwquality-maxrepeat
+info:
+  name: Passwords may repeat a character at most 3 times in a row
+  author: hardness
+  description: >
+    maxrepeat rejects passwords with long runs of the same character such as
+    'aaaaaaaa1!' that satisfy length rules but are among the first guesses
+    of any cracking wordlist. 0 (the library default) disables the check.
+  severity: low
+  remediation: >
+    Set 'maxrepeat = 3' (or lower, but not 0) in
+    /etc/security/pwquality.conf.
+  references:
+    - "pwquality.conf(5) manual page"
+  classification:
+    cwe: ["CWE-521"]
+  tags: [auth, pam, linux]
+
+detect:
+  type: config-value
+  path: "/etc/security/pwquality.conf"
+  key: "maxrepeat"
+  op: "between"
+  desired: "1..3"
+  if_missing: "skip"
+  if_unset: "fail"
+  pass_message: "pwquality maxrepeat is between 1 and 3"
+  fail_message: "pwquality maxrepeat is 0 (disabled), above 3 or not set"
+
+examples:
+  - name: exact 3 passes
+    expect: pass
+    content: "maxrepeat = 3\n"
+  - name: stricter 2 with tabs passes
+    expect: pass
+    content: "maxrepeat\t=\t2\r\n"
+  - name: zero disables fails
+    expect: fail
+    content: "maxrepeat = 0\n"
+  - name: too lax 5 fails
+    expect: fail
+    content: "maxrepeat = 5\n"
+  - name: missing file skips
+    expect: skip
+    missing: true
+    content: ""

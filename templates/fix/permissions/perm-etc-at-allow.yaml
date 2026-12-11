@@ -1,0 +1,43 @@
+id: perm-etc-at-allow
+info:
+  name: /etc/at.allow permissions
+  author: hardness
+  description: >
+    /etc/at.allow lists the users allowed to schedule one-off jobs with at.
+    A writable allow list lets any local user grant themselves deferred
+    command execution. Group root or daemon (the at daemon's group on
+    Debian/Ubuntu) is accepted.
+  severity: medium
+  remediation: >
+    Set ownership to root:root (or root:daemon) and mode 0640 or stricter on
+    /etc/at.allow.
+  references:
+    - "at(1) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, cron, linux]
+
+detect:
+  type: file-permission
+  path: "/etc/at.allow"
+  max_mode: "0640"
+  owner: "root"
+  group:
+    - root
+    - daemon
+  if_missing: "skip"
+  pass_message: "/etc/at.allow permissions are 0640 or stricter"
+  fail_message: "/etc/at.allow permissions are looser than 0640 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: "/etc/at.allow"
+  max_mode: "0640"
+  owner: "root"
+  group:
+    - root
+    - daemon
+
+rollback:
+  type: file-permission
+  path: "/etc/at.allow"
