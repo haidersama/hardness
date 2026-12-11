@@ -199,7 +199,7 @@ func runExample(r rules.Rule, act actions.Action, ex rules.Example) error {
 }
 
 func sourceStem(src string) string {
-	clean := strings.TrimPrefix(src, "builtin:")
+	clean := strings.TrimPrefix(strings.TrimPrefix(src, "builtin:"), rules.UpdatedSourcePrefix)
 	base := path.Base(filepath.ToSlash(clean))
 	if base == "." || base == "/" {
 		return ""

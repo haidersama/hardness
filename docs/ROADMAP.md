@@ -4,7 +4,9 @@ Ideas and upcoming improvements tracked for future releases of `hardness`.
 
 ## Planned Features
 
-### 1. Automatic Update / Latest-Version Check on Startup
+### 1. Automatic Update / Latest-Version Check on Startup — ✅ done
+
+Shipped together with separately versioned templates and `hardness update-templates`; see [REFERENCE.md](REFERENCE.md#versions--updates). Original plan kept below for context.
 - **Goal:** Whenever `hardness` runs, check whether a newer release is available on GitHub (`github.com/haidersama/hardness/releases`) and notify the user to update if they are on an older version.
 - **Design guardrails (keep servers & CI safe):**
   - **Fast fail & non-blocking:** Use a strict short HTTP timeout (e.g., `~1s`, or background goroutine bounded by command lifetime) and silently ignore network failures so offline, air-gapped, or firewalled servers never hang or error out.

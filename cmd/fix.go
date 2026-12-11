@@ -34,6 +34,7 @@ func Fix(args []string) error {
 	bindColorFlag(fs, &noColor)
 	noBannerFlag := fs.Bool("no-banner", false, "skip the forging animation even if color is enabled")
 	silentFlag := fs.Bool("silent", false, "suppress non-essential status lines (OK/SKIP/banner)")
+	noUpdateCheck := registerUpdateCheckFlag(fs)
 
 	fs.Usage = func() {
 		fmt.Fprintln(os.Stderr, `usage: hardness fix (--id <id>[,<id>...] | --all | -t <path>) [flags]
@@ -60,6 +61,9 @@ Audit-only and not-applicable (SKIP) templates are skipped automatically.`)
 	}
 
 	banner.PrintInteractive(os.Stdout, report.UseColor(noColor), *silentFlag || *noBannerFlag)
+	if !*silentFlag {
+		printVersionStatus(os.Stderr, stderrColor(noColor), *noUpdateCheck)
+	}
 
 	dataDir := paths.DataDir(*dataDirFlag)
 	if !*dryRunFlag {

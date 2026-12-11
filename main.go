@@ -20,6 +20,7 @@ func main() {
 		os.Exit(1)
 	}
 
+	cmd.SetVersion(version)
 	sub := os.Args[1]
 	args := os.Args[2:]
 
@@ -39,8 +40,10 @@ func main() {
 		err = cmd.Validate(args)
 	case "banner":
 		err = cmd.Banner(args)
+	case "update-templates":
+		err = cmd.UpdateTemplates(args)
 	case "version", "-v", "--version":
-		fmt.Println("hardness " + version)
+		err = cmd.Version(args)
 	case "help", "-h", "--help":
 		cmd.PrintUsage(os.Stdout)
 	default:

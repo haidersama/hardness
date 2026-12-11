@@ -86,7 +86,7 @@ jobs:
           chmod 0755 "${STAGE_DIR}/hardness"
 
           if [ "${GOARCH}" = "amd64" ]; then
-            GOT_VER="$("${STAGE_DIR}/hardness" version)"
+            GOT_VER="$("${STAGE_DIR}/hardness" version --no-update-check | head -n1)"
             test "${GOT_VER}" = "hardness ${VERSION}" || {
               echo "Unexpected version output: ${GOT_VER}"
               exit 1

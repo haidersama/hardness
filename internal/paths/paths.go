@@ -34,3 +34,31 @@ func RunsDir(dataDir string) string {
 func EnsureDir(dir string) error {
 	return os.MkdirAll(dir, 0700)
 }
+
+// TemplatesDir is where `hardness update-templates` installs downloaded
+// official templates. HARDNESS_TEMPLATES_DIR overrides it (used by tests and
+// by admins who keep templates on a different volume).
+func TemplatesDir() string {
+	if d := os.Getenv("HARDNESS_TEMPLATES_DIR"); d != "" {
+		return d
+	}
+	return filepath.Join(DataDir(""), "templates")
+}
+
+// UpdateCacheFile stores the result of the last online version check. It
+// lives in the user's cache directory (~/.cache/hardness, /root/.cache/hardness
+// for root), never in the data directory, so read-only runs such as
+// `audit` and `fix --dry-run` don't create /var/lib/hardness.
+// HARDNESS_CACHE_DIR overrides it; "" disables caching when no cache
+// directory is available.
+func UpdateCacheFile() string {
+	dir := os.Getenv("HARDNESS_CACHE_DIR")
+	if dir == "" {
+		base, err := os.UserCacheDir()
+		if err != nil {
+			return ""
+		}
+		dir = filepath.Join(base, "hardness")
+	}
+	return filepath.Join(dir, "update-check.json")
+}

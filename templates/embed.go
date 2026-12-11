@@ -6,5 +6,5 @@ import "embed"
 
 // FS holds the built-in YAML templates under audit/ and fix/.
 //
-//go:embed audit fix
+//go:embed audit fix VERSION
 var FS embed.FS
