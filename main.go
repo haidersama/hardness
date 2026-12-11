@@ -6,16 +6,34 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime/debug"
+	"strings"
 
 	"github.com/haidersama/hardness/cmd"
 )
 
-// version defaults to the current beta series and can be overridden at build time
-// with -ldflags "-X main.version=...".
-var version = "0.1.0"
+// version is set at build time with -ldflags "-X main.version=..." (release
+// builds and packages). When it is empty, resolveVersion falls back to the
+// module version Go records for `go install ...@vX.Y.Z` builds.
+var version = ""
+
+// resolveVersion picks the version to report: the build-time value, else the
+// module version from the Go build info, else a development marker.
+func resolveVersion(ldflagsVersion string, info *debug.BuildInfo) string {
+	if v := strings.TrimSpace(ldflagsVersion); v != "" {
+		return strings.TrimPrefix(v, "v")
+	}
+	if info != nil {
+		if v := info.Main.Version; v != "" && v != "(devel)" {
+			return strings.TrimPrefix(v, "v")
+		}
+	}
+	return "0.0.0-dev"
+}
 
 func main() {
-	cmd.SetVersion(version)
+	info, _ := debug.ReadBuildInfo()
+	cmd.SetVersion(resolveVersion(version, info))
 	if len(os.Args) < 2 {
 		cmd.Help()
 		os.Exit(1)

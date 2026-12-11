@@ -1,5 +1,7 @@
 # Compiled binaries & test artifacts
 /hardness
+/dist/
+/site/
 /*.exe
 *.test
 *.out
