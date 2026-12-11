@@ -230,7 +230,7 @@ examples:
 
 | Command | Key Flags |
 |---|---|
-| `hardness audit` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`/`--exclude-tags`, `-s`/`--severity`, `--severity-min`, `--id`, `--category`/`--type`, `--json`, `--jsonl`, `--verbose`, `--silent`, `--no-banner`, `-nc`/`--no-color` |
+| `hardness audit` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`/`--exclude-tags`, `-s`/`--severity`, `--severity-min`, `--id`, `--category`/`--type`, `--json`, `--jsonl`, `--html FILE`, `--verbose`, `--silent`, `--no-banner`, `-nc`/`--no-color` |
 | `hardness fix` | `--id`, `--all`, `--include-high-risk`, `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--dry-run`, `--yes`/`-y`, `--data-dir`, `--no-banner`, `--silent`, `-nc` |
 | `hardness rollback` | `--run`, `--last`, `--id`, `-t`/`--templates`, `--rules-dir`, `--data-dir`, `--force` |
 | `hardness list` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--id`, `--category`/`--type`, `-tl`, `--json`, `--jsonl`, `--no-banner`, `-nc` |
@@ -240,6 +240,16 @@ examples:
 | `hardness version` | `--no-update-check`, `-nc` |
 
 `audit`, `fix` and `list` also accept `--no-update-check`.
+
+### HTML report (`audit --html`)
+
+`hardness audit --html report.html` runs the audit as usual and also writes one self-contained HTML file: a pass-rate score, counts of passed / failed / errored / skipped checks, failing checks by severity (most severe first) with message, technical detail, remediation and references, and collapsible lists of passed and skipped checks.
+
+* **Self-contained and safe to open.** Inline CSS only: no scripts, no external requests, and a strict `Content-Security-Policy` is embedded. All text from templates and host config is HTML-escaped, and `javascript:` links in `references` are dropped. It has a dark theme, works on a phone, and prints cleanly.
+* **Full results.** Unlike `--silent` terminal output, the report lists every check that ran (filters such as `--severity-min` or `--tags` still decide which checks run). It combines with `--json` / `--jsonl` (those still go to stdout, the report goes to the file).
+* **Exit code unchanged.** The report is written before exiting, so a failing audit still exits `1` in CI and the report can be uploaded as an artifact.
+* **Private by default.** The file is created with mode `0600`, because it describes the host's configuration. It is written to a temporary file and renamed into place, so a half-written report or a symlink at the destination is never followed. `chmod` it if you need to share it.
+* **Score.** `passed / (passed + failed + errored)`; skipped checks are not counted. Any failing critical check, or a score under 60%, is shown in red.
 
 ---
 

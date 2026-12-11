@@ -1,15 +1,80 @@
 package cmd
 
 import (
+	"bufio"
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
 
 	"github.com/haidersama/hardness/internal/actions"
 	"github.com/haidersama/hardness/internal/banner"
 	"github.com/haidersama/hardness/internal/engine"
 	"github.com/haidersama/hardness/internal/report"
+	"github.com/haidersama/hardness/internal/tmplstore"
 )
+
+// writeHTMLReport renders the audit results to path as a self-contained HTML
+// file. It writes to a temporary file in the same directory and renames it
+// into place, so a partial report is never left behind and a pre-existing
+// symlink at path is replaced rather than followed. The file is created with
+// mode 0600 because a report describes the host's configuration.
+func writeHTMLReport(path string, results []engine.AuditResult) error {
+	dir := filepath.Dir(path)
+	tmp, err := os.CreateTemp(dir, ".hardness-report-*.html")
+	if err != nil {
+		return fmt.Errorf("create html report: %w", err)
+	}
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName) // no-op after a successful rename
+
+	if err := report.PrintAuditHTML(tmp, results, htmlReportMeta()); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return fmt.Errorf("write html report: %w", err)
+	}
+	if err := os.Rename(tmpName, path); err != nil {
+		return fmt.Errorf("write html report: %w", err)
+	}
+	return nil
+}
+
+func htmlReportMeta() report.HTMLMeta {
+	host, _ := os.Hostname()
+	return report.HTMLMeta{
+		ToolVersion:      toolVersion,
+		TemplatesVersion: tmplstore.Active().Version,
+		Hostname:         host,
+		OS:               osDescription(),
+		GeneratedAt:      time.Now(),
+	}
+}
+
+// osDescription returns the distribution's PRETTY_NAME from /etc/os-release
+// (for example "Ubuntu 24.04.1 LTS"), or "<goos>/<goarch>" if unavailable.
+func osDescription() string {
+	fallback := runtime.GOOS + "/" + runtime.GOARCH
+	f, err := os.Open("/etc/os-release")
+	if err != nil {
+		return fallback
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		line := sc.Text()
+		if v, ok := strings.CutPrefix(line, "PRETTY_NAME="); ok {
+			if v = strings.Trim(strings.TrimSpace(v), `"'`); v != "" {
+				return v
+			}
+		}
+	}
+	return fallback
+}
 
 func Audit(args []string) error {
 	fs := flag.NewFlagSet("audit", flag.ExitOnError)
@@ -21,6 +86,7 @@ func Audit(args []string) error {
 	jsonlFlag := fs.Bool("jsonl", false, "output one JSON object per line (Nuclei-style)")
 	silentFlag := fs.Bool("silent", false, "only print failing/errored checks and omit the summary")
 	verboseFlag := fs.Bool("verbose", false, "print technical detail lines under each check")
+	htmlFlag := fs.String("html", "", "also write a self-contained HTML report to `file` (full results, regardless of --silent)")
 	noBannerFlag := fs.Bool("no-banner", false, "skip printing the startup banner")
 	noUpdateCheck := registerUpdateCheckFlag(fs)
 	var noColor bool
@@ -51,6 +117,15 @@ templates/fix) and reports pass/fail/skip. Never modifies the system.`)
 	}
 
 	results := engine.RunAudit(filtered)
+
+	if *htmlFlag != "" {
+		if err := writeHTMLReport(*htmlFlag, results); err != nil {
+			return err
+		}
+		if !*silentFlag {
+			fmt.Fprintf(os.Stderr, "HTML report written to %s\n", *htmlFlag)
+		}
+	}
 
 	var fail, errs int
 	for _, r := range results {

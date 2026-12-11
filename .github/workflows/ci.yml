@@ -63,6 +63,14 @@ jobs:
           ./hardness audit -jsonl > /tmp/audit.jsonl || rc=$?
           test "$rc" -le 1
           head -n 1 /tmp/audit.jsonl | python3 -m json.tool > /dev/null
+      - name: Audit writes a self-contained HTML report
+        run: |
+          rc=0
+          ./hardness audit --silent --no-banner --html /tmp/audit.html > /dev/null || rc=$?
+          test "$rc" -le 1
+          grep -q '<!DOCTYPE html>' /tmp/audit.html
+          grep -q 'Content-Security-Policy' /tmp/audit.html
+          if grep -q '<script' /tmp/audit.html; then echo 'report must not contain scripts'; exit 1; fi
       - name: Missing sshd config reports skip (not error) and exits 0
         run: |
           cat > /tmp/no-sshd-test.yaml <<'EOF'

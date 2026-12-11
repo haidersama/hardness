@@ -15,6 +15,7 @@ Shipped together with separately versioned templates and `hardness update-templa
   - **Clear update hint:** Show current vs latest version and the safe update command (`curl` + `sha256sum` or `go install`).
 
 ### 2. Audit & Reporting Enhancements
+- ✅ `--html FILE` self-contained HTML report for `audit` (see [REFERENCE.md](REFERENCE.md#html-report-audit---html)).
 - `--sarif` output for native GitHub Code Scanning / Security tab integration.
 - `hardness history` subcommand to inspect saved fix runs under `/var/lib/hardness/runs/` before rolling back.
 
