@@ -1,0 +1,46 @@
+id: auth-pwquality-difok
+info:
+  name: New passwords must differ from the old one in 2 or more characters
+  author: hardness
+  description: >
+    difok is how many characters a new password must change compared with
+    the old one (library default 1). With 1, users rotate 'Summer2024!' to
+    'Summer2025!', so a leaked old password still predicts the new one.
+  severity: low
+  remediation: >
+    Set 'difok = 2' (or higher) in /etc/security/pwquality.conf and make
+    sure pam_pwquality is enabled in the PAM password stack.
+  references:
+    - "pwquality.conf(5) manual page"
+  classification:
+    cwe: ["CWE-521"]
+  tags: [auth, pam, linux]
+
+detect:
+  type: config-value
+  path: "/etc/security/pwquality.conf"
+  key: "difok"
+  op: "ge"
+  desired: "2"
+  if_missing: "skip"
+  if_unset: "fail"
+  pass_message: "pwquality difok is 2 or more"
+  fail_message: "pwquality difok is below 2 or not set explicitly"
+
+examples:
+  - name: exact 2 passes
+    expect: pass
+    content: "difok = 2\n"
+  - name: stricter 5 with comment passes
+    expect: pass
+    content: "difok=5 # stricter\n"
+  - name: default 1 fails
+    expect: fail
+    content: "difok = 1\n"
+  - name: commented fails
+    expect: fail
+    content: "# difok = 2\n"
+  - name: missing file skips
+    expect: skip
+    missing: true
+    content: ""

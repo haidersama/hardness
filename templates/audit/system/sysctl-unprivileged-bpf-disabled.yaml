@@ -1,0 +1,28 @@
+id: sysctl-unprivileged-bpf-disabled
+info:
+  name: Unprivileged BPF disabled (audit-only)
+  author: hardness
+  description: >
+    Checks that kernel.unprivileged_bpf_disabled is >= 1. Unprivileged BPF
+    has been the entry point of many kernel exploits. Value 1 cannot be
+    undone until reboot and value 2 requires kernel 5.13+, so this is audit-
+    only.
+  severity: medium
+  remediation: >
+    Set kernel.unprivileged_bpf_disabled = 2 (or 1 on kernels older than
+    5.13) in /etc/sysctl.d/ after confirming no unprivileged BPF tooling is
+    needed.
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/sysctl"
+  classification:
+    cwe: ["CWE-269"]
+  tags: [sysctl, kernel, linux]
+
+detect:
+  type: sysctl
+  key: "kernel.unprivileged_bpf_disabled"
+  op: "ge"
+  desired: "1"
+  if_missing: "skip"
+  pass_message: "unprivileged BPF is disabled"
+  fail_message: "unprivileged BPF is allowed"

@@ -1,0 +1,40 @@
+id: perm-etc-cron-daily
+info:
+  name: /etc/cron.daily directory permissions
+  author: hardness
+  description: >
+    /etc/cron.daily holds jobs that cron runs as root. If other users can
+    read it they learn what privileged jobs and paths exist, and if they can
+    write to it they get immediate root code execution.
+  severity: medium
+  remediation: >
+    Ensure /etc/cron.daily has mode 0700 or stricter and is owned by
+    root:root.
+  references:
+    - "Linux file-permissions(7) / chmod(1) manual pages"
+  classification:
+    cwe: ["CWE-732", "CWE-269"]
+  tags: [permissions, cron, linux]
+
+detect:
+  type: file-permission
+  path: "/etc/cron.daily"
+  max_mode: "0700"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/cron.daily permissions are 0700 or stricter"
+  fail_message: "/etc/cron.daily permissions are looser than 0700 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: "/etc/cron.daily"
+  max_mode: "0700"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: file-permission
+  path: "/etc/cron.daily"
+
+post_fix_note: "Non-root tooling (auditors, config-management agents, backup scripts) that lists this cron path will lose read access. cron itself runs as root and is unaffected."

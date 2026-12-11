@@ -1,0 +1,49 @@
+id: auth-login-defs-encrypt-method
+info:
+  name: Password hashing method in /etc/login.defs is SHA512 or yescrypt
+  author: hardness
+  description: >
+    ENCRYPT_METHOD selects how new passwords are hashed. MD5, DES and SHA256
+    are cheap to crack offline after a shadow leak; SHA512 and yescrypt are
+    the modern defaults on current distributions.
+  severity: medium
+  remediation: >
+    Set 'ENCRYPT_METHOD SHA512' (or 'YESCRYPT' where supported) in
+    /etc/login.defs; users must change their passwords to be re-hashed.
+  references:
+    - "login.defs(5) manual page"
+  classification:
+    cwe: ["CWE-916", "CWE-328"]
+  tags: [auth, crypto, linux]
+
+detect:
+  type: config-value
+  path: "/etc/login.defs"
+  key: "ENCRYPT_METHOD"
+  op: "in"
+  desired: "SHA512,YESCRYPT"
+  if_missing: "skip"
+  if_unset: "fail"
+  pass_message: "ENCRYPT_METHOD is SHA512 or YESCRYPT"
+  fail_message: "ENCRYPT_METHOD is weak or unset"
+
+examples:
+  - name: sha512 passes
+    expect: pass
+    content: "ENCRYPT_METHOD SHA512\n"
+  - name: yescrypt passes
+    expect: pass
+    content: "ENCRYPT_METHOD YESCRYPT\n"
+  - name: md5 fails
+    expect: fail
+    content: "ENCRYPT_METHOD MD5\n"
+  - name: sha256 fails
+    expect: fail
+    content: "ENCRYPT_METHOD SHA256\n"
+  - name: commented fails
+    expect: fail
+    content: "#ENCRYPT_METHOD SHA512\n"
+  - name: missing file skips
+    expect: skip
+    missing: true
+    content: ""

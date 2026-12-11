@@ -1,0 +1,74 @@
+id: modules-dccp-disabled
+info:
+  name: Kernel module dccp cannot be loaded
+  author: hardness
+  description: >
+    DCCP is an obsolete transport protocol with a history of kernel
+    vulnerabilities and no common use; loading it needlessly exposes network
+    attack surface. The fix writes its own drop-in
+    (/etc/modprobe.d/hardness-dccp.conf); a module already blocked by an
+    'install dccp /bin/false' (or /bin/true) rule in any modprobe.d file
+    passes without changes.
+  severity: medium
+  remediation: >
+    Add 'install dccp /bin/false' (and optionally 'blacklist dccp') to a
+    file in /etc/modprobe.d/, then unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: file-grep
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+dccp\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "dccp is blocked from loading by a modprobe.d install rule"
+  fail_message: "dccp can still be loaded (no 'install dccp /bin/false' rule in modprobe.d)"
+
+fix:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-dccp.conf"
+  match_pattern: '^\s*install\s+dccp\s'
+  desired_line: "install dccp /bin/false"
+
+rollback:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-dccp.conf"
+  match_pattern: '^\s*install\s+dccp\s'
+  desired_line: "install dccp /bin/false"
+
+post_fix_note: "This stops future loads only. If dccp is already loaded, unload it with 'modprobe -r dccp' or reboot."
+
+examples:
+  - name: false rule passes
+    expect: pass
+    content: "install dccp /bin/false\n"
+  - name: legacy true rule passes
+    expect: pass
+    content: "# hardening\ninstall dccp /usr/bin/true\n"
+  - name: extra whitespace and crlf passes
+    expect: pass
+    content: "blacklist dccp\r\n  install\tdccp  /bin/false  \r\n"
+  - name: blacklist only fails
+    expect: fail
+    content: "blacklist dccp\n"
+  - name: different command fails
+    expect: fail
+    content: "install dccp /sbin/modprobe --ignore-install dccp\n"
+  - name: commented rule fails
+    expect: fail
+    content: "# install dccp /bin/false\n"
+  - name: empty file fails
+    expect: fail
+    content: ""
+  - name: no modprobe.d files skips
+    expect: skip
+    missing: true
+    content: ""

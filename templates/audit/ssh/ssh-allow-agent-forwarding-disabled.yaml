@@ -1,0 +1,38 @@
+id: ssh-allow-agent-forwarding-disabled
+info:
+  name: SSH agent forwarding disabled (audit-only)
+  author: hardness
+  description: >
+    Checks whether AllowAgentForwarding is 'no'. A forwarded ssh-agent
+    socket can be hijacked by root or the same user on the server to
+    authenticate to other hosts as the victim. Many admins rely on agent
+    forwarding for jump hosts, so this is kept audit-only for human review.
+  severity: low
+  remediation: >
+    If agent forwarding is not needed, set 'AllowAgentForwarding no' in
+    /etc/ssh/sshd_config and reload sshd. Prefer 'ProxyJump' over agent
+    forwarding for bastion hosts.
+  references:
+    - "OpenSSH sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-522", "CWE-284"]
+  tags: [ssh, auth, linux]
+
+detect:
+  type: ssh-directive
+  key: "AllowAgentForwarding"
+  desired: "no"
+  pass_message: "SSH AllowAgentForwarding is disabled"
+  fail_message: "SSH AllowAgentForwarding is enabled"
+
+examples:
+  - name: explicit no passes
+    expect: pass
+    content: "AllowAgentForwarding no\n"
+  - name: default yes fails
+    expect: fail
+    content: "Port 22\n"
+  - name: missing sshd config skips
+    expect: skip
+    missing: true
+    content: ""

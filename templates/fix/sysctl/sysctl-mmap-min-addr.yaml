@@ -1,0 +1,39 @@
+id: sysctl-mmap-min-addr
+info:
+  name: vm.mmap_min_addr prevents low-address mappings
+  author: hardness
+  description: >
+    A low vm.mmap_min_addr lets unprivileged programs map memory near
+    address zero, which turns kernel NULL-pointer dereference bugs into
+    reliable privilege escalation. The recommended minimum is 65536.
+  severity: medium
+  remediation: >
+    Set vm.mmap_min_addr = 65536 (or higher).
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/sysctl"
+  classification:
+    cwe: ["CWE-476"]
+  tags: [sysctl, kernel, memory, linux]
+
+detect:
+  type: sysctl
+  key: "vm.mmap_min_addr"
+  op: "ge"
+  desired: "65536"
+  if_missing: "skip"
+  pass_message: "mmap_min_addr is 65536 or higher"
+  fail_message: "mmap_min_addr is below 65536"
+
+fix:
+  type: sysctl
+  key: "vm.mmap_min_addr"
+  op: "ge"
+  desired: "65536"
+  fix_value: "65536"
+
+rollback:
+  type: sysctl
+  key: "vm.mmap_min_addr"
+  desired: "65536"
+
+post_fix_note: "Legacy emulators (e.g. Wine/DOSEMU) may need a lower value."

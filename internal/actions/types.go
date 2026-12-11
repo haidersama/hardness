@@ -176,8 +176,12 @@ type Action struct {
 	Fix       func(p Params, dryRun bool) FixResult
 	Rollback  func(p Params, b Backup, force bool) error
 	PathParam string
-	Params    []ParamSpec
-	Validate  func(phase string, p Params) error
+	// HostPathParams name optional params that point at further real system
+	// paths (e.g. file-grep's extra_paths). `hardness lint` drops them when
+	// running examples so fixtures are never mixed with files from the host.
+	HostPathParams []string
+	Params         []ParamSpec
+	Validate       func(phase string, p Params) error
 }
 
 var registry = map[string]Action{}

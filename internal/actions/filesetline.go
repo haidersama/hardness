@@ -3,6 +3,7 @@ package actions
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 )
@@ -87,6 +88,13 @@ func fileSetLineDetect(p Params) DetectResult {
 			if createIfMissing {
 				defMissing = "fail"
 				msg = fmt.Sprintf("%s does not exist (would be created)", path)
+				// If the parent directory is absent too, the component this
+				// file belongs to is not installed (e.g. no /etc/modprobe.d
+				// on a minimal container): not applicable, not a finding.
+				if _, derr := os.Stat(filepath.Dir(path)); os.IsNotExist(derr) {
+					defMissing = "skip"
+					msg = fmt.Sprintf("%s does not exist and neither does its directory", path)
+				}
 			}
 			return ResolveMissing(p, defMissing, msg, fmt.Sprintf("%s: file not found", path))
 		}

@@ -1,0 +1,36 @@
+id: perm-etc-group-backup
+info:
+  name: /etc/group- backup permissions
+  author: hardness
+  description: >
+    /etc/group- is the backup copy of the group database. A looser mode than
+    /etc/group leaks group membership history.
+  severity: medium
+  remediation: >
+    Ensure /etc/group- has mode 0644 or stricter and is owned by root:root.
+  references:
+    - "Linux file-permissions(7) / chmod(1) manual pages"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, auth, linux]
+
+detect:
+  type: file-permission
+  path: "/etc/group-"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/group- permissions are 0644 or stricter"
+  fail_message: "/etc/group- permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: "/etc/group-"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: file-permission
+  path: "/etc/group-"

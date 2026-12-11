@@ -1,0 +1,40 @@
+id: perm-etc-issue-net
+info:
+  name: /etc/issue.net permissions
+  author: hardness
+  description: >
+    /etc/issue.net is the banner shown to remote clients before
+    authentication. If it is writable by non-root users, a local attacker
+    can replace the legal warning or turn it into a phishing message shown
+    to every connecting administrator.
+  severity: low
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on /etc/issue.net.
+  references:
+    - "issue.net(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, banner, linux]
+
+detect:
+  type: file-permission
+  path: "/etc/issue.net"
+  max_mode: "0644"
+  owner: "root"
+  group:
+    - root
+  if_missing: "skip"
+  pass_message: "/etc/issue.net permissions are 0644 or stricter"
+  fail_message: "/etc/issue.net permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: "/etc/issue.net"
+  max_mode: "0644"
+  owner: "root"
+  group:
+    - root
+
+rollback:
+  type: file-permission
+  path: "/etc/issue.net"

@@ -1,0 +1,42 @@
+id: sysctl-secure-redirects-disabled
+info:
+  name: Secure ICMP redirects not accepted
+  author: hardness
+  description: >
+    'Secure' ICMP redirects are accepted from gateways listed in the default
+    gateway list. A compromised or spoofed gateway can still rewrite the
+    host's routing table through them, enabling man-in-the-middle traffic
+    interception.
+  severity: medium
+  remediation: >
+    Set net.ipv4.conf.all.secure_redirects = 0 and
+    net.ipv4.conf.default.secure_redirects = 0.
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/sysctl"
+  classification:
+    cwe: ["CWE-300"]
+  tags: [sysctl, network, linux]
+
+detect:
+  type: sysctl
+  keys:
+    - net.ipv4.conf.all.secure_redirects
+    - net.ipv4.conf.default.secure_redirects
+  desired: "0"
+  if_missing: "skip"
+  pass_message: "secure ICMP redirects are not accepted (all + default)"
+  fail_message: "secure ICMP redirects are accepted"
+
+fix:
+  type: sysctl
+  keys:
+    - net.ipv4.conf.all.secure_redirects
+    - net.ipv4.conf.default.secure_redirects
+  desired: "0"
+
+rollback:
+  type: sysctl
+  keys:
+    - net.ipv4.conf.all.secure_redirects
+    - net.ipv4.conf.default.secure_redirects
+  desired: "0"

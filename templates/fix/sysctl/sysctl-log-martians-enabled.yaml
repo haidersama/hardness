@@ -1,0 +1,44 @@
+id: sysctl-log-martians-enabled
+info:
+  name: Martian packets logged
+  author: hardness
+  description: >
+    Martian packets carry impossible source addresses (spoofed or
+    misrouted). Logging them gives defenders visibility into spoofing and
+    misconfigured routing. On internet-facing hosts this can produce many
+    kernel log lines.
+  severity: low
+  remediation: >
+    Set net.ipv4.conf.all.log_martians = 1 and
+    net.ipv4.conf.default.log_martians = 1.
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/sysctl"
+  classification:
+    cwe: ["CWE-778"]
+  tags: [sysctl, network, logging, linux]
+
+detect:
+  type: sysctl
+  keys:
+    - net.ipv4.conf.all.log_martians
+    - net.ipv4.conf.default.log_martians
+  desired: "1"
+  if_missing: "skip"
+  pass_message: "martian packet logging is enabled (all + default)"
+  fail_message: "martian packet logging is disabled"
+
+fix:
+  type: sysctl
+  keys:
+    - net.ipv4.conf.all.log_martians
+    - net.ipv4.conf.default.log_martians
+  desired: "1"
+
+rollback:
+  type: sysctl
+  keys:
+    - net.ipv4.conf.all.log_martians
+    - net.ipv4.conf.default.log_martians
+  desired: "1"
+
+post_fix_note: "Martian logging can be noisy on internet-facing hosts; check log volume and rate-limit/rotate kernel logs if needed."

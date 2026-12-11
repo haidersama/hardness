@@ -152,7 +152,7 @@ func checkExamples(r rules.Rule, addErr func(string)) {
 			addErr(fmt.Sprintf("example %q specified, but action %q has no PathParam", ex.Name, r.Detect.Type))
 			continue
 		}
-		if err := runExample(r, act.PathParam, ex); err != nil {
+		if err := runExample(r, act, ex); err != nil {
 			addErr(err.Error())
 		}
 	}
@@ -167,7 +167,8 @@ func checkExamples(r rules.Rule, addErr func(string)) {
 	}
 }
 
-func runExample(r rules.Rule, pathParam string, ex rules.Example) error {
+func runExample(r rules.Rule, act actions.Action, ex rules.Example) error {
+	pathParam := act.PathParam
 	dir, err := os.MkdirTemp("", "hardness-lint-*")
 	if err != nil {
 		return fmt.Errorf("creating temp dir for example %q: %w", ex.Name, err)
@@ -186,6 +187,9 @@ func runExample(r rules.Rule, pathParam string, ex rules.Example) error {
 		cloned[k] = v
 	}
 	cloned[pathParam] = target
+	for _, hp := range act.HostPathParams {
+		delete(cloned, hp)
+	}
 
 	res := engine.DetectWithParams(r.Detect.Type, cloned)
 	if string(res.Status) != strings.ToLower(strings.TrimSpace(ex.Expect)) {

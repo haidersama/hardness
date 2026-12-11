@@ -1,0 +1,75 @@
+id: modules-rds-disabled
+info:
+  name: Kernel module rds cannot be loaded
+  author: hardness
+  description: >
+    RDS (Reliable Datagram Sockets) is a cluster transport used almost only
+    by Oracle RAC; its kernel code has had several local
+    privilege-escalation bugs reachable by unprivileged users through
+    socket(). The fix writes its own drop-in
+    (/etc/modprobe.d/hardness-rds.conf); a module already blocked by an
+    'install rds /bin/false' (or /bin/true) rule in any modprobe.d file
+    passes without changes.
+  severity: medium
+  remediation: >
+    Add 'install rds /bin/false' (and optionally 'blacklist rds') to a
+    file in /etc/modprobe.d/, then unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: file-grep
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+rds\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "rds is blocked from loading by a modprobe.d install rule"
+  fail_message: "rds can still be loaded (no 'install rds /bin/false' rule in modprobe.d)"
+
+fix:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-rds.conf"
+  match_pattern: '^\s*install\s+rds\s'
+  desired_line: "install rds /bin/false"
+
+rollback:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-rds.conf"
+  match_pattern: '^\s*install\s+rds\s'
+  desired_line: "install rds /bin/false"
+
+post_fix_note: "This stops future loads only. If rds is already loaded, unload it with 'modprobe -r rds' or reboot."
+
+examples:
+  - name: false rule passes
+    expect: pass
+    content: "install rds /bin/false\n"
+  - name: legacy true rule passes
+    expect: pass
+    content: "# hardening\ninstall rds /usr/bin/true\n"
+  - name: extra whitespace and crlf passes
+    expect: pass
+    content: "blacklist rds\r\n  install\trds  /bin/false  \r\n"
+  - name: blacklist only fails
+    expect: fail
+    content: "blacklist rds\n"
+  - name: different command fails
+    expect: fail
+    content: "install rds /sbin/modprobe --ignore-install rds\n"
+  - name: commented rule fails
+    expect: fail
+    content: "# install rds /bin/false\n"
+  - name: empty file fails
+    expect: fail
+    content: ""
+  - name: no modprobe.d files skips
+    expect: skip
+    missing: true
+    content: ""

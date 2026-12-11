@@ -1,0 +1,47 @@
+id: auth-sudoers-nopasswd-absent
+info:
+  name: No NOPASSWD rules in /etc/sudoers or /etc/sudoers.d
+  author: hardness
+  description: >
+    NOPASSWD rules let any compromise of the named account become root
+    without a second factor of knowledge. Both /etc/sudoers and every file
+    in /etc/sudoers.d are scanned, because cloud images usually place their
+    NOPASSWD rule there (e.g. 90-cloud-init-users).
+  severity: medium
+  remediation: >
+    Remove NOPASSWD tags with 'visudo' (main file) or 'visudo -f
+    /etc/sudoers.d/<file>' for the file named in the finding.
+  references:
+    - "sudoers(5) manual page"
+  classification:
+    cwe: ["CWE-250", "CWE-269"]
+  tags: [auth, sudo, linux]
+
+detect:
+  type: file-grep
+  path: "/etc/sudoers"
+  extra_paths:
+    - "/etc/sudoers.d/*"
+  pattern: '(?m)^[^#\n]*\bNOPASSWD\b'
+  match: "absent"
+  if_missing: "skip"
+  pass_message: "no NOPASSWD rules found in /etc/sudoers or /etc/sudoers.d"
+  fail_message: "a NOPASSWD rule exists in the sudoers configuration"
+
+examples:
+  - name: password-required rules pass
+    expect: pass
+    content: "root ALL=(ALL:ALL) ALL\n%sudo ALL=(ALL:ALL) ALL\n"
+  - name: commented NOPASSWD passes
+    expect: pass
+    content: "# %admin ALL=(ALL) NOPASSWD: ALL\n"
+  - name: active NOPASSWD fails
+    expect: fail
+    content: "%admin ALL=(ALL) NOPASSWD: ALL\n"
+  - name: tabbed NOPASSWD fails
+    expect: fail
+    content: "deploy\tALL=(ALL)\tNOPASSWD:\tALL\n"
+  - name: missing file skips
+    expect: skip
+    missing: true
+    content: ""

@@ -1,0 +1,40 @@
+id: perm-etc-motd
+info:
+  name: /etc/motd permissions
+  author: hardness
+  description: >
+    /etc/motd is printed to every user after login. If it is writable by
+    non-root users, a local attacker can show fake instructions (for example
+    'run this script to finish the upgrade') to administrators as they log
+    in.
+  severity: low
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on /etc/motd.
+  references:
+    - "motd(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, banner, linux]
+
+detect:
+  type: file-permission
+  path: "/etc/motd"
+  max_mode: "0644"
+  owner: "root"
+  group:
+    - root
+  if_missing: "skip"
+  pass_message: "/etc/motd permissions are 0644 or stricter"
+  fail_message: "/etc/motd permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: "/etc/motd"
+  max_mode: "0644"
+  owner: "root"
+  group:
+    - root
+
+rollback:
+  type: file-permission
+  path: "/etc/motd"

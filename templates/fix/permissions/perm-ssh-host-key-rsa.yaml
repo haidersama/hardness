@@ -1,0 +1,46 @@
+id: perm-ssh-host-key-rsa
+info:
+  name: SSH RSA host private key permissions
+  author: hardness
+  description: >
+    The host private key proves the server's identity. If group or others
+    can read it an attacker can impersonate the server (man-in-the-middle)
+    without triggering host-key warnings. Accepts mode 0640 with group root
+    or ssh_keys so RHEL-family defaults remain compliant, while Debian-
+    family 0600 root:root stays untouched.
+  severity: critical
+  remediation: >
+    Ensure /etc/ssh/ssh_host_rsa_key has mode 0640 or stricter (preferably
+    0600) and is owned by root with group root or ssh_keys.
+  references:
+    - "Linux file-permissions(7) / chmod(1) manual pages"
+  classification:
+    cwe: ["CWE-732", "CWE-522"]
+  tags: [permissions, ssh, linux]
+
+detect:
+  type: file-permission
+  path: "/etc/ssh/ssh_host_rsa_key"
+  max_mode: "0640"
+  owner: "root"
+  group:
+    - root
+    - ssh_keys
+  if_missing: "skip"
+  pass_message: "/etc/ssh/ssh_host_rsa_key permissions are 0640 or stricter"
+  fail_message: "/etc/ssh/ssh_host_rsa_key permissions are looser than 0640 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: "/etc/ssh/ssh_host_rsa_key"
+  max_mode: "0640"
+  owner: "root"
+  group:
+    - root
+    - ssh_keys
+
+rollback:
+  type: file-permission
+  path: "/etc/ssh/ssh_host_rsa_key"
+
+post_fix_note: "If sshd fails after this change check that group matches the one sshd runs with, then reload sshd."

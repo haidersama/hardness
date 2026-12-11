@@ -1,0 +1,38 @@
+id: sysctl-ldisc-autoload-disabled
+info:
+  name: TTY line-discipline autoloading disabled
+  author: hardness
+  description: >
+    Autoloading TTY line disciplines lets unprivileged users trigger loading
+    of rarely used kernel modules through ioctl calls, a path used by
+    several local privilege-escalation exploits. Setting
+    dev.tty.ldisc_autoload = 0 restricts that to privileged users. Available
+    on kernels 5.1 and newer.
+  severity: low
+  remediation: >
+    Set dev.tty.ldisc_autoload = 0.
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/sysctl"
+  classification:
+    cwe: ["CWE-269"]
+  tags: [sysctl, kernel, linux]
+
+detect:
+  type: sysctl
+  key: "dev.tty.ldisc_autoload"
+  desired: "0"
+  if_missing: "skip"
+  pass_message: "TTY line-discipline autoloading is disabled"
+  fail_message: "TTY line-discipline autoloading is enabled"
+
+fix:
+  type: sysctl
+  key: "dev.tty.ldisc_autoload"
+  desired: "0"
+
+rollback:
+  type: sysctl
+  key: "dev.tty.ldisc_autoload"
+  desired: "0"
+
+post_fix_note: "Serial-line protocols such as SLIP or PPP over a TTY may need their line discipline preloaded manually."

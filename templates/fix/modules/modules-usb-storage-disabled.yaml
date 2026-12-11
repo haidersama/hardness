@@ -1,0 +1,76 @@
+id: modules-usb-storage-disabled
+info:
+  name: Kernel module usb-storage cannot be loaded
+  author: hardness
+  description: >
+    usb-storage lets anyone with physical access mount USB mass-storage
+    devices, which enables data exfiltration and malicious-device attacks.
+    Disabling it also blocks legitimate USB disks, USB passthrough in some
+    VMs, and USB-based recovery media. The fix writes its own drop-in
+    (/etc/modprobe.d/hardness-usb-storage.conf); a module already blocked by
+    an 'install usb-storage /bin/false' (or /bin/true) rule in any
+    modprobe.d file passes without changes.
+  severity: medium
+  remediation: >
+    Add 'install usb-storage /bin/false' (and optionally 'blacklist
+    usb-storage') to a file in /etc/modprobe.d/, then unload the module.
+    Only do this on hosts that never need USB storage.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux, high-risk]
+
+detect:
+  type: file-grep
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+usb[-_]storage\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "usb-storage is blocked from loading by a modprobe.d install rule"
+  fail_message: "usb-storage can still be loaded (no 'install usb-storage /bin/false' rule in modprobe.d)"
+
+fix:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-usb-storage.conf"
+  match_pattern: '^\s*install\s+usb-storage\s'
+  desired_line: "install usb-storage /bin/false"
+
+rollback:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-usb-storage.conf"
+  match_pattern: '^\s*install\s+usb-storage\s'
+  desired_line: "install usb-storage /bin/false"
+
+post_fix_note: "This stops future loads only. If usb-storage is already loaded, unload it with 'modprobe -r usb-storage' or reboot. Confirm no backup disk, console tooling or VM passthrough depends on USB storage before applying."
+
+examples:
+  - name: false rule passes
+    expect: pass
+    content: "install usb-storage /bin/false\n"
+  - name: legacy true rule passes
+    expect: pass
+    content: "# hardening\ninstall usb-storage /usr/bin/true\n"
+  - name: extra whitespace and crlf passes
+    expect: pass
+    content: "blacklist usb-storage\r\n  install\tusb-storage  /bin/false  \r\n"
+  - name: blacklist only fails
+    expect: fail
+    content: "blacklist usb-storage\n"
+  - name: different command fails
+    expect: fail
+    content: "install usb-storage /sbin/modprobe --ignore-install usb-storage\n"
+  - name: commented rule fails
+    expect: fail
+    content: "# install usb-storage /bin/false\n"
+  - name: empty file fails
+    expect: fail
+    content: ""
+  - name: no modprobe.d files skips
+    expect: skip
+    missing: true
+    content: ""

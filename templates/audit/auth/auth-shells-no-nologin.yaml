@@ -1,0 +1,45 @@
+id: auth-shells-no-nologin
+info:
+  name: nologin is not listed as a valid shell in /etc/shells
+  author: hardness
+  description: >
+    /etc/shells lists the shells that count as real login shells; services
+    such as FTP daemons and chsh trust it. Listing /sbin/nologin there makes
+    service accounts that were meant to be locked look like ordinary users
+    to those programs, which can re-open access the nologin shell was meant
+    to deny.
+  severity: low
+  remediation: >
+    Remove any /sbin/nologin or /usr/sbin/nologin line from /etc/shells.
+  references:
+    - "shells(5) manual page"
+  classification:
+    cwe: ["CWE-284"]
+  tags: [auth, accounts, linux]
+
+detect:
+  type: file-grep
+  path: "/etc/shells"
+  pattern: '(?m)^\s*/(usr/)?s?bin/nologin\s*$'
+  match: "absent"
+  if_missing: "skip"
+  pass_message: "/etc/shells does not list nologin"
+  fail_message: "/etc/shells lists nologin as a valid login shell"
+
+examples:
+  - name: stock list passes
+    expect: pass
+    content: "# /etc/shells: valid login shells\n/bin/sh\n/bin/bash\n/usr/bin/bash\n"
+  - name: commented nologin passes
+    expect: pass
+    content: "/bin/bash\n# /usr/sbin/nologin\n"
+  - name: sbin nologin fails
+    expect: fail
+    content: "/bin/bash\n/sbin/nologin\n"
+  - name: usr sbin nologin with crlf fails
+    expect: fail
+    content: "/bin/bash\r\n/usr/sbin/nologin\r\n"
+  - name: missing file skips
+    expect: skip
+    missing: true
+    content: ""

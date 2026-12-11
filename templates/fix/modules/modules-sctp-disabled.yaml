@@ -1,0 +1,74 @@
+id: modules-sctp-disabled
+info:
+  name: Kernel module sctp cannot be loaded
+  author: hardness
+  description: >
+    SCTP is a message-oriented transport used mainly by telecom signalling
+    stacks; on other servers it is unused kernel network code that has had
+    remotely triggerable vulnerabilities. The fix writes its own drop-in
+    (/etc/modprobe.d/hardness-sctp.conf); a module already blocked by an
+    'install sctp /bin/false' (or /bin/true) rule in any modprobe.d file
+    passes without changes.
+  severity: medium
+  remediation: >
+    Add 'install sctp /bin/false' (and optionally 'blacklist sctp') to a
+    file in /etc/modprobe.d/, then unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: file-grep
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+sctp\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "sctp is blocked from loading by a modprobe.d install rule"
+  fail_message: "sctp can still be loaded (no 'install sctp /bin/false' rule in modprobe.d)"
+
+fix:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-sctp.conf"
+  match_pattern: '^\s*install\s+sctp\s'
+  desired_line: "install sctp /bin/false"
+
+rollback:
+  type: file-set-line
+  path: "/etc/modprobe.d/hardness-sctp.conf"
+  match_pattern: '^\s*install\s+sctp\s'
+  desired_line: "install sctp /bin/false"
+
+post_fix_note: "This stops future loads only. If sctp is already loaded, unload it with 'modprobe -r sctp' or reboot. Do not apply on hosts that run telecom signalling (Diameter, SIGTRAN), WebRTC data-channel servers using kernel SCTP, or clustering software that uses it (e.g. some DLM setups)."
+
+examples:
+  - name: false rule passes
+    expect: pass
+    content: "install sctp /bin/false\n"
+  - name: legacy true rule passes
+    expect: pass
+    content: "# hardening\ninstall sctp /usr/bin/true\n"
+  - name: extra whitespace and crlf passes
+    expect: pass
+    content: "blacklist sctp\r\n  install\tsctp  /bin/false  \r\n"
+  - name: blacklist only fails
+    expect: fail
+    content: "blacklist sctp\n"
+  - name: different command fails
+    expect: fail
+    content: "install sctp /sbin/modprobe --ignore-install sctp\n"
+  - name: commented rule fails
+    expect: fail
+    content: "# install sctp /bin/false\n"
+  - name: empty file fails
+    expect: fail
+    content: ""
+  - name: no modprobe.d files skips
+    expect: skip
+    missing: true
+    content: ""

@@ -1,0 +1,48 @@
+id: auth-sudoers-logfile
+info:
+  name: sudo writes a dedicated log file
+  author: hardness
+  description: >
+    'Defaults logfile=' makes sudo record every command it runs, with the
+    invoking user, target user and working directory, in a dedicated file.
+    That gives an audit trail of privileged activity that survives syslog
+    rotation and is easy to ship to a SIEM. /etc/sudoers and the files in
+    /etc/sudoers.d are scanned.
+  severity: low
+  remediation: >
+    Add 'Defaults logfile="/var/log/sudo.log"' to /etc/sudoers (or a file in
+    /etc/sudoers.d) using visudo, and add the file to log rotation.
+  references:
+    - "sudoers(5) manual page"
+  classification:
+    cwe: ["CWE-778"]
+  tags: [auth, sudo, logging, linux]
+
+detect:
+  type: file-grep
+  path: "/etc/sudoers"
+  extra_paths:
+    - "/etc/sudoers.d/*"
+  pattern: '(?m)^\s*Defaults\b[^#\n]*[\s,]logfile\s*='
+  match: "present"
+  if_missing: "skip"
+  pass_message: "sudo logs commands to a dedicated logfile"
+  fail_message: "no 'Defaults logfile=' setting in /etc/sudoers or /etc/sudoers.d"
+
+examples:
+  - name: quoted logfile passes
+    expect: pass
+    content: "Defaults env_reset\nDefaults logfile=\"/var/log/sudo.log\"\n"
+  - name: combined defaults with spaces pass
+    expect: pass
+    content: "Defaults\tuse_pty, logfile = /var/log/sudo.log\n"
+  - name: commented fails
+    expect: fail
+    content: "# Defaults logfile=/var/log/sudo.log\n"
+  - name: no logfile fails
+    expect: fail
+    content: "Defaults env_reset\nroot ALL=(ALL:ALL) ALL\n"
+  - name: missing file skips
+    expect: skip
+    missing: true
+    content: ""

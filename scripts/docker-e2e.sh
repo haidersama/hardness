@@ -122,16 +122,20 @@ if diffs:
 PY
   }
 
-  # 1. Baseline audit across all 46 rules + metadata catalog.
+  # 1. Baseline audit across every built-in rule + metadata catalog.
   hardness list --json > /tmp/e2e/rules.json
   rc=0
   hardness audit --json > /tmp/e2e/audit_base.json || rc=$?
   test "$rc" -le 1
+  hardness list --json --no-banner > /tmp/e2e/list.json
   python3 - <<'PY'
 import json, sys
 with open("/tmp/e2e/audit_base.json") as f:
     res = json.load(f)
-assert len(res) == 46, f"expected 46 rules, got {len(res)}"
+with open("/tmp/e2e/list.json") as f:
+    want = len(json.load(f))
+assert want > 0, "hardness list returned no templates"
+assert len(res) == want, f"expected {want} rules (from hardness list), got {len(res)}"
 errs = [r for r in res if r["status"] == "error"]
 assert not errs, f"unexpected baseline errors: {errs}"
 print(f"[e2e] Baseline audit OK: {len(res)} rules, 0 errors")

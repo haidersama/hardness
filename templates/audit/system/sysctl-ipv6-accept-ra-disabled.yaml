@@ -1,0 +1,30 @@
+id: sysctl-ipv6-accept-ra-disabled
+info:
+  name: IPv6 router advertisements not accepted (audit-only)
+  author: hardness
+  description: >
+    Checks that net.ipv6.conf.{all,default}.accept_ra is 0. Rogue router
+    advertisements let a LAN attacker become the default IPv6 gateway and
+    intercept traffic. Disabling RA on a host that relies on SLAAC drops its
+    IPv6 address and routes (possibly locking out IPv6 SSH users), so it is
+    audit-only.
+  severity: medium
+  remediation: >
+    On hosts with static IPv6 configuration, set net.ipv6.conf.all.accept_ra
+    = 0 and net.ipv6.conf.default.accept_ra = 0. Verify IPv6 connectivity
+    first.
+  references:
+    - "Linux kernel documentation: Documentation/admin-guide/sysctl"
+  classification:
+    cwe: ["CWE-290", "CWE-300"]
+  tags: [sysctl, network, linux]
+
+detect:
+  type: sysctl
+  keys:
+    - net.ipv6.conf.all.accept_ra
+    - net.ipv6.conf.default.accept_ra
+  desired: "0"
+  if_missing: "skip"
+  pass_message: "IPv6 router advertisements are not accepted (all + default)"
+  fail_message: "IPv6 router advertisements are accepted"

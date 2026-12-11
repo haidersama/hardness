@@ -1,0 +1,38 @@
+id: perm-etc-security-opasswd
+info:
+  name: /etc/security/opasswd permissions
+  author: hardness
+  description: >
+    opasswd stores hashes of users' previous passwords for password-history
+    enforcement (pam_pwhistory/pam_unix remember). Readable by others it
+    leaks old passwords that users often reuse with small changes.
+  severity: high
+  remediation: >
+    Ensure /etc/security/opasswd has mode 0600 or stricter and is owned by
+    root:root.
+  references:
+    - "Linux file-permissions(7) / chmod(1) manual pages"
+  classification:
+    cwe: ["CWE-732", "CWE-522"]
+  tags: [permissions, auth, linux]
+
+detect:
+  type: file-permission
+  path: "/etc/security/opasswd"
+  max_mode: "0600"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/security/opasswd permissions are 0600 or stricter"
+  fail_message: "/etc/security/opasswd permissions are looser than 0600 or wrong owner/group"
+
+fix:
+  type: file-permission
+  path: "/etc/security/opasswd"
+  max_mode: "0600"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: file-permission
+  path: "/etc/security/opasswd"

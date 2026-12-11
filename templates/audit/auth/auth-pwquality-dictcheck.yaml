@@ -1,0 +1,43 @@
+id: auth-pwquality-dictcheck
+info:
+  name: pwquality dictionary check is not disabled
+  author: hardness
+  description: >
+    dictcheck makes pwquality reject passwords found in the cracklib
+    dictionary, the first list any attacker tries. It is on by default;
+    'dictcheck = 0' turns it off. Unset counts as compliant.
+  severity: low
+  remediation: >
+    Remove 'dictcheck = 0' from /etc/security/pwquality.conf or set
+    'dictcheck = 1'.
+  references:
+    - "pwquality.conf(5) manual page"
+  classification:
+    cwe: ["CWE-521"]
+  tags: [auth, pam, linux]
+
+detect:
+  type: config-value
+  path: "/etc/security/pwquality.conf"
+  key: "dictcheck"
+  op: "ge"
+  desired: "1"
+  if_missing: "skip"
+  if_unset: "pass"
+  pass_message: "pwquality dictionary check is enabled"
+  fail_message: "pwquality dictionary check is disabled (dictcheck = 0)"
+
+examples:
+  - name: explicit 1 passes
+    expect: pass
+    content: "dictcheck = 1\n"
+  - name: unset default passes
+    expect: pass
+    content: "# dictcheck = 0\nminlen = 14\n"
+  - name: disabled fails
+    expect: fail
+    content: "dictcheck=0\n"
+  - name: missing file skips
+    expect: skip
+    missing: true
+    content: ""

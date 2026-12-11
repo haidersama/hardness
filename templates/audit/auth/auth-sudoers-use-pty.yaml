@@ -1,0 +1,50 @@
+id: auth-sudoers-use-pty
+info:
+  name: sudo runs commands in a pseudo-terminal (use_pty)
+  author: hardness
+  description: >
+    With use_pty a command started through sudo gets its own pseudo-
+    terminal, which stops a background process of the command from injecting
+    keystrokes into the parent terminal after sudo exits. /etc/sudoers and
+    the files in /etc/sudoers.d are scanned.
+  severity: low
+  remediation: >
+    Add 'Defaults use_pty' to /etc/sudoers (or a file in /etc/sudoers.d)
+    using visudo.
+  references:
+    - "sudoers(5) manual page"
+  classification:
+    cwe: ["CWE-250"]
+  tags: [auth, sudo, linux]
+
+detect:
+  type: file-grep
+  path: "/etc/sudoers"
+  extra_paths:
+    - "/etc/sudoers.d/*"
+  pattern: '(?m)^\s*Defaults\b[^#\n]*[\s,]use_pty\b'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "sudo use_pty is enabled in the sudoers configuration"
+  fail_message: "sudo use_pty is not enabled in /etc/sudoers or /etc/sudoers.d"
+
+examples:
+  - name: plain defaults line passes
+    expect: pass
+    content: "Defaults\tuse_pty\n"
+  - name: combined defaults pass
+    expect: pass
+    content: "Defaults env_reset, use_pty\n"
+  - name: negated option fails
+    expect: fail
+    content: "Defaults !use_pty\n"
+  - name: commented fails
+    expect: fail
+    content: "# Defaults use_pty\n"
+  - name: empty file fails
+    expect: fail
+    content: ""
+  - name: missing file skips
+    expect: skip
+    missing: true
+    content: ""
