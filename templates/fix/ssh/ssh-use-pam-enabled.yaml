@@ -1,0 +1,51 @@
+id: ssh-use-pam-enabled
+info:
+  name: "SSH UsePAM enabled"
+  author: hardness
+  description: >
+    UsePAM routes SSH logins through the system PAM stack, so account
+    lockout, password quality, time limits and session setup all apply to
+    SSH users. With UsePAM off, those controls are bypassed for key and
+    password logins.
+  severity: medium
+  remediation: >
+    Set 'UsePAM yes' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [ssh, linux]
+
+detect:
+  type: "ssh-directive"
+  key: "UsePAM"
+  desired: "yes"
+  pass_message: "SSH UsePAM is enabled"
+  fail_message: "SSH UsePAM is disabled, so PAM account and session controls are skipped"
+
+fix:
+  type: "ssh-directive"
+  key: "UsePAM"
+  desired: "yes"
+
+rollback:
+  type: "ssh-directive"
+  key: "UsePAM"
+  desired: "yes"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect. Keep an existing session open and test a new login first."
+
+examples:
+  - name: "explicit yes passes"
+    expect: pass
+    content: "UsePAM yes\n"
+  - name: "explicit no fails"
+    expect: fail
+    content: "UsePAM no\n"
+  - name: "default fails"
+    expect: fail
+    content: "Port 22\n"
+  - name: "missing sshd config skips"
+    expect: skip
+    missing: true
+    content: ""

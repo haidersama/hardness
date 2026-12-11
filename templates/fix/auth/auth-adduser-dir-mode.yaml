@@ -1,0 +1,75 @@
+id: auth-adduser-dir-mode
+info:
+  name: "adduser creates private home directories (DIR_MODE)"
+  author: hardness
+  description: >
+    On Debian-style systems, adduser uses DIR_MODE for new home directories.
+    At 0755 every local user can read every other user's files, including
+    shell history and SSH material.
+  severity: medium
+  remediation: >
+    Set 'DIR_MODE=0750' (or 0700) in /etc/adduser.conf. This applies to
+    accounts created afterwards; fix existing homes with chmod.
+  references:
+    - "adduser.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [auth, passwords, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/adduser.conf"
+  key: "DIR_MODE"
+  op: "in"
+  desired:
+    - "0700"
+    - "0750"
+    - "700"
+    - "750"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "adduser creates home directories that are not world-readable"
+  fail_message: "adduser creates world-readable home directories (DIR_MODE is 0755 or unset)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/adduser.conf"
+  match_pattern: '^\s*DIR_MODE\s*='
+  desired_line: "DIR_MODE=0750"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/adduser.conf"
+  match_pattern: '^\s*DIR_MODE\s*='
+  desired_line: "DIR_MODE=0750"
+  create_if_missing: false
+
+post_fix_note: "This only affects accounts created after the change. Review existing homes with 'ls -ld /home/*'."
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "DIR_MODE=0750\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  DIR_MODE=0750  # reviewed\r\n"
+  - name: "compliant value 0700 passes"
+    expect: pass
+    content: "DIR_MODE=0700\n"
+  - name: "non-compliant value 0755 fails"
+    expect: fail
+    content: "DIR_MODE=0755\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "DIR_MODE=0750\nDIR_MODE=0755\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# DIR_MODE=0750\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

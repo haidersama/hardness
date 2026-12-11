@@ -1,0 +1,69 @@
+id: system-resolved-llmnr-disabled
+info:
+  name: "systemd-resolved does not use LLMNR (LLMNR=no)"
+  author: hardness
+  description: >
+    LLMNR asks the local network to resolve names that DNS could not. Any
+    host on the same segment can answer, which is how name-poisoning tools
+    capture NTLM hashes and redirect traffic. Server networks do not need
+    it.
+  severity: medium
+  remediation: >
+    Set 'LLMNR=no' in /etc/systemd/resolved.conf and restart
+    systemd-resolved.
+  references:
+    - "resolved.conf(5) manual page"
+  classification:
+    cwe: ["CWE-350"]
+  tags: [system, systemd, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/systemd/resolved.conf"
+  key: "LLMNR"
+  desired: "no"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "LLMNR is disabled in systemd-resolved"
+  fail_message: "LLMNR is enabled in systemd-resolved (spoofable local name lookups)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/systemd/resolved.conf"
+  match_pattern: '^\s*LLMNR\s*='
+  desired_line: "LLMNR=no"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/systemd/resolved.conf"
+  match_pattern: '^\s*LLMNR\s*='
+  desired_line: "LLMNR=no"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "LLMNR=no\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  LLMNR=no  # reviewed\r\n"
+  - name: "non-compliant value yes fails"
+    expect: fail
+    content: "LLMNR=yes\n"
+  - name: "non-compliant value resolve fails"
+    expect: fail
+    content: "LLMNR=resolve\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "LLMNR=no\nLLMNR=yes\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# LLMNR=no\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

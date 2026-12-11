@@ -1,0 +1,68 @@
+id: auth-login-defs-fail-delay
+info:
+  name: "Delay after a failed login (FAIL_DELAY)"
+  author: hardness
+  description: >
+    FAIL_DELAY is the pause in seconds before login(1) lets you try again
+    after a wrong password. A short delay lets an attacker at a terminal
+    guess passwords faster.
+  severity: low
+  remediation: >
+    Set 'FAIL_DELAY 4' (or higher) in /etc/login.defs.
+  references:
+    - "login.defs(5) manual page"
+  classification:
+    cwe: ["CWE-307"]
+  tags: [auth, passwords, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/login.defs"
+  key: "FAIL_DELAY"
+  op: "ge"
+  desired: "4"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "FAIL_DELAY is 4 seconds or more"
+  fail_message: "FAIL_DELAY is missing or shorter than 4 seconds"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/login.defs"
+  match_pattern: '^\s*FAIL_DELAY\s'
+  desired_line: "FAIL_DELAY 4"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/login.defs"
+  match_pattern: '^\s*FAIL_DELAY\s'
+  desired_line: "FAIL_DELAY 4"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "FAIL_DELAY 4\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  FAIL_DELAY\t4  # reviewed\r\n"
+  - name: "compliant value 10 passes"
+    expect: pass
+    content: "FAIL_DELAY 10\n"
+  - name: "non-compliant value 1 fails"
+    expect: fail
+    content: "FAIL_DELAY 1\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "FAIL_DELAY 4\nFAIL_DELAY 1\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# FAIL_DELAY 4\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

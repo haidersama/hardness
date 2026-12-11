@@ -1,0 +1,42 @@
+id: sysctl-proxy-arp-disabled
+info:
+  name: "Proxy ARP disabled"
+  author: hardness
+  description: >
+    With proxy_arp on, the host answers ARP requests for addresses that are
+    routed through it, as if it owned them. A compromised or misconfigured
+    host can use that to attract traffic meant for other machines on the
+    segment. Only deliberate bridging setups need it.
+  severity: medium
+  remediation: >
+    Set net.ipv4.conf.all.proxy_arp = 0 and net.ipv4.conf.default.proxy_arp
+    = 0 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "Linux kernel documentation: networking/ip-sysctl (proxy_arp)"
+  classification:
+    cwe: ["CWE-923"]
+  tags: [sysctl, network, linux]
+
+detect:
+  type: "sysctl"
+  keys:
+    - "net.ipv4.conf.all.proxy_arp"
+    - "net.ipv4.conf.default.proxy_arp"
+  desired: "0"
+  if_missing: "skip"
+  pass_message: "proxy ARP is disabled (all + default)"
+  fail_message: "proxy ARP is enabled on one or more interfaces"
+
+fix:
+  type: "sysctl"
+  keys:
+    - "net.ipv4.conf.all.proxy_arp"
+    - "net.ipv4.conf.default.proxy_arp"
+  desired: "0"
+
+rollback:
+  type: "sysctl"
+  keys:
+    - "net.ipv4.conf.all.proxy_arp"
+    - "net.ipv4.conf.default.proxy_arp"
+  desired: "0"

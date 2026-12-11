@@ -1,0 +1,51 @@
+id: ssh-x11-use-localhost-enabled
+info:
+  name: "SSH X11UseLocalhost enabled"
+  author: hardness
+  description: >
+    When X11 forwarding is used, the forwarding proxy should listen only on
+    the loopback address. If it listens on the wildcard address, other hosts
+    on the network can connect to the forwarded display and see or control
+    the user's X session.
+  severity: low
+  remediation: >
+    Set 'X11UseLocalhost yes' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [ssh, linux]
+
+detect:
+  type: "ssh-directive"
+  key: "X11UseLocalhost"
+  desired: "yes"
+  pass_message: "SSH X11UseLocalhost is enabled"
+  fail_message: "SSH X11 forwarding proxy listens on all interfaces"
+
+fix:
+  type: "ssh-directive"
+  key: "X11UseLocalhost"
+  desired: "yes"
+
+rollback:
+  type: "ssh-directive"
+  key: "X11UseLocalhost"
+  desired: "yes"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect. Keep an existing session open and test a new login first."
+
+examples:
+  - name: "explicit yes passes"
+    expect: pass
+    content: "X11UseLocalhost yes\n"
+  - name: "OpenSSH default passes"
+    expect: pass
+    content: "Port 22\n"
+  - name: "explicit no fails"
+    expect: fail
+    content: "X11UseLocalhost no\n"
+  - name: "missing sshd config skips"
+    expect: skip
+    missing: true
+    content: ""

@@ -1,0 +1,64 @@
+id: auth-pwquality-gecoscheck
+info:
+  name: "Passwords may not contain words from the account's GECOS field (gecoscheck)"
+  author: hardness
+  description: >
+    The GECOS field holds the user's real name and office details. With
+    gecoscheck on, pwquality refuses passwords made of those words, which
+    are the first things a targeted attacker tries.
+  severity: low
+  remediation: >
+    Set 'gecoscheck = 1' in /etc/security/pwquality.conf.
+  references:
+    - "pwquality.conf(5) manual page"
+  classification:
+    cwe: ["CWE-521"]
+  tags: [auth, passwords, pam, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/security/pwquality.conf"
+  key: "gecoscheck"
+  desired: "1"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "pwquality checks passwords against the GECOS field"
+  fail_message: "pwquality does not check passwords against the GECOS field"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/security/pwquality.conf"
+  match_pattern: '^\s*gecoscheck\s*='
+  desired_line: "gecoscheck = 1"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/security/pwquality.conf"
+  match_pattern: '^\s*gecoscheck\s*='
+  desired_line: "gecoscheck = 1"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "gecoscheck = 1\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  gecoscheck = 1  # reviewed\r\n"
+  - name: "non-compliant value 0 fails"
+    expect: fail
+    content: "gecoscheck = 0\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "gecoscheck = 1\ngecoscheck = 0\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# gecoscheck = 1\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

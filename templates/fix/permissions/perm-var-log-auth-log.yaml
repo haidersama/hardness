@@ -1,0 +1,52 @@
+id: perm-var-log-auth-log
+info:
+  name: "/var/log/auth.log permissions"
+  author: hardness
+  description: >
+    auth.log records logins, sudo use and failed attempts, and failed
+    attempts often include mistyped passwords. If any user can read it,
+    those secrets leak; if any user can write it, they can erase their
+    tracks. Owner root/syslog and group root/adm/syslog are accepted so the
+    usual distribution defaults pass. The fix only removes permission bits,
+    so a stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0640 or stricter on
+    /var/log/auth.log (chown root:root /var/log/auth.log; chmod 0640
+    /var/log/auth.log).
+  references:
+    - "rsyslog.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/var/log/auth.log"
+  max_mode: "0640"
+  owner:
+    - "root"
+    - "syslog"
+  group:
+    - "root"
+    - "adm"
+    - "syslog"
+  if_missing: "skip"
+  pass_message: "/var/log/auth.log permissions are 0640 or stricter"
+  fail_message: "/var/log/auth.log permissions are looser than 0640 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/var/log/auth.log"
+  max_mode: "0640"
+  owner:
+    - "root"
+    - "syslog"
+  group:
+    - "root"
+    - "adm"
+    - "syslog"
+
+rollback:
+  type: "file-permission"
+  path: "/var/log/auth.log"

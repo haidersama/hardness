@@ -1,0 +1,40 @@
+id: perm-etc-audit-rules-d
+info:
+  name: "/etc/audit/rules.d directory permissions"
+  author: hardness
+  description: >
+    Files in /etc/audit/rules.d define what the audit system records. A
+    writable directory lets an intruder add a rule that stops their activity
+    from being logged. The fix only removes permission bits, so a stricter
+    mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0750 or stricter on
+    /etc/audit/rules.d (chown root:root /etc/audit/rules.d; chmod 0750
+    /etc/audit/rules.d).
+  references:
+    - "audit.rules(7) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/audit/rules.d"
+  max_mode: "0750"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/audit/rules.d permissions are 0750 or stricter"
+  fail_message: "/etc/audit/rules.d permissions are looser than 0750 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/audit/rules.d"
+  max_mode: "0750"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/audit/rules.d"

@@ -1,0 +1,40 @@
+id: perm-etc-ld-so-conf
+info:
+  name: "/etc/ld.so.conf permissions"
+  author: hardness
+  description: >
+    /etc/ld.so.conf lists the directories the dynamic linker searches for
+    shared libraries. Anyone who can write to it can add a directory of
+    their own libraries, which every setuid program and root service then
+    loads, giving root code execution. The fix only removes permission bits,
+    so a stricter mode is never loosened.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on /etc/ld.so.conf
+    (chown root:root /etc/ld.so.conf; chmod 0644 /etc/ld.so.conf).
+  references:
+    - "ld.so(8) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/ld.so.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/ld.so.conf permissions are 0644 or stricter"
+  fail_message: "/etc/ld.so.conf permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/ld.so.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/ld.so.conf"

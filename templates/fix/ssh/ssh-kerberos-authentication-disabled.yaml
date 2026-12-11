@@ -1,0 +1,50 @@
+id: ssh-kerberos-authentication-disabled
+info:
+  name: "SSH Kerberos password authentication disabled"
+  author: hardness
+  description: >
+    KerberosAuthentication makes sshd check passwords against a Kerberos
+    server. Unless the host is joined to a Kerberos realm, the extra code
+    path only adds attack surface.
+  severity: low
+  remediation: >
+    Set 'KerberosAuthentication no' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [ssh, linux]
+
+detect:
+  type: "ssh-directive"
+  key: "KerberosAuthentication"
+  desired: "no"
+  pass_message: "SSH KerberosAuthentication is disabled"
+  fail_message: "SSH KerberosAuthentication is enabled"
+
+fix:
+  type: "ssh-directive"
+  key: "KerberosAuthentication"
+  desired: "no"
+
+rollback:
+  type: "ssh-directive"
+  key: "KerberosAuthentication"
+  desired: "no"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect. Keep an existing session open and test a new login first."
+
+examples:
+  - name: "explicit no passes"
+    expect: pass
+    content: "KerberosAuthentication no\n"
+  - name: "OpenSSH default passes"
+    expect: pass
+    content: "Port 22\n"
+  - name: "explicit yes fails"
+    expect: fail
+    content: "KerberosAuthentication yes\n"
+  - name: "missing sshd config skips"
+    expect: skip
+    missing: true
+    content: ""

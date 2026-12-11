@@ -1,0 +1,63 @@
+id: auth-pwquality-usercheck
+info:
+  name: "Passwords may not contain the username (usercheck)"
+  author: hardness
+  description: >
+    With usercheck on, pwquality rejects passwords that contain the account
+    name, one of the easiest guesses for an attacker to try.
+  severity: low
+  remediation: >
+    Set 'usercheck = 1' in /etc/security/pwquality.conf.
+  references:
+    - "pwquality.conf(5) manual page"
+  classification:
+    cwe: ["CWE-521"]
+  tags: [auth, passwords, pam, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/security/pwquality.conf"
+  key: "usercheck"
+  desired: "1"
+  if_unset: "pass"
+  if_missing: "skip"
+  pass_message: "pwquality rejects passwords that contain the username"
+  fail_message: "pwquality accepts passwords that contain the username"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/security/pwquality.conf"
+  match_pattern: '^\s*usercheck\s*='
+  desired_line: "usercheck = 1"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/security/pwquality.conf"
+  match_pattern: '^\s*usercheck\s*='
+  desired_line: "usercheck = 1"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "usercheck = 1\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  usercheck = 1  # reviewed\r\n"
+  - name: "non-compliant value 0 fails"
+    expect: fail
+    content: "usercheck = 0\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "usercheck = 1\nusercheck = 0\n"
+  - name: "unset uses the compliant default"
+    expect: pass
+    content: ""
+  - name: "commented-out line uses the compliant default"
+    expect: pass
+    content: "# usercheck = 1\n"
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

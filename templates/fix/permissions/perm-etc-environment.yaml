@@ -1,0 +1,39 @@
+id: perm-etc-environment
+info:
+  name: "/etc/environment permissions"
+  author: hardness
+  description: >
+    /etc/environment is read at login by pam_env and sets variables such as
+    PATH for every session. A writable file lets a local user change what
+    other users, including root, execute. The fix only removes permission
+    bits, so a stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on /etc/environment
+    (chown root:root /etc/environment; chmod 0644 /etc/environment).
+  references:
+    - "pam_env(8) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/environment"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/environment permissions are 0644 or stricter"
+  fail_message: "/etc/environment permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/environment"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/environment"

@@ -1,0 +1,71 @@
+id: system-journald-storage-persistent
+info:
+  name: "journald keeps logs across reboots (Storage=persistent)"
+  author: hardness
+  description: >
+    With Storage=auto, journald writes to memory only unless
+    /var/log/journal already exists, so every reboot erases the logs. An
+    attacker who forces or waits for a reboot then also wipes the evidence.
+    Persistent storage keeps the journal on disk.
+  severity: medium
+  remediation: >
+    Set 'Storage=persistent' in /etc/systemd/journald.conf (or a drop-in in
+    journald.conf.d) and restart systemd-journald.
+  references:
+    - "journald.conf(5) manual page"
+  classification:
+    cwe: ["CWE-778"]
+  tags: [system, systemd, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/systemd/journald.conf"
+  key: "Storage"
+  desired: "persistent"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "journald stores logs persistently"
+  fail_message: "journald may keep logs in memory only (Storage is not persistent)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/systemd/journald.conf"
+  match_pattern: '^\s*Storage\s*='
+  desired_line: "Storage=persistent"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/systemd/journald.conf"
+  match_pattern: '^\s*Storage\s*='
+  desired_line: "Storage=persistent"
+  create_if_missing: false
+
+post_fix_note: "Restart systemd-journald for this to take effect. Drop-ins in /etc/systemd/journald.conf.d override this file, so check them if the setting does not stick."
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "Storage=persistent\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  Storage=persistent  # reviewed\r\n"
+  - name: "non-compliant value volatile fails"
+    expect: fail
+    content: "Storage=volatile\n"
+  - name: "non-compliant value auto fails"
+    expect: fail
+    content: "Storage=auto\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "Storage=persistent\nStorage=volatile\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# Storage=persistent\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

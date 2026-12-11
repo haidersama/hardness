@@ -1,0 +1,39 @@
+id: perm-etc-shells
+info:
+  name: "/etc/shells permissions"
+  author: hardness
+  description: >
+    /etc/shells lists the programs accepted as login shells. A writable file
+    lets a local user register an arbitrary program as a valid shell, which
+    some services use to decide whether an account may log in. The fix only
+    removes permission bits, so a stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on /etc/shells
+    (chown root:root /etc/shells; chmod 0644 /etc/shells).
+  references:
+    - "shells(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/shells"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/shells permissions are 0644 or stricter"
+  fail_message: "/etc/shells permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/shells"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/shells"

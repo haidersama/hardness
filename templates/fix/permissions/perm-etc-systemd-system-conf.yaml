@@ -1,0 +1,40 @@
+id: perm-etc-systemd-system-conf
+info:
+  name: "/etc/systemd/system.conf permissions"
+  author: hardness
+  description: >
+    system.conf sets systemd-wide defaults such as resource limits and
+    core-dump behaviour. A writable file lets a local user change how every
+    service runs. The fix only removes permission bits, so a stricter mode
+    is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on
+    /etc/systemd/system.conf (chown root:root /etc/systemd/system.conf;
+    chmod 0644 /etc/systemd/system.conf).
+  references:
+    - "systemd-system.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/systemd/system.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/systemd/system.conf permissions are 0644 or stricter"
+  fail_message: "/etc/systemd/system.conf permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/systemd/system.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/systemd/system.conf"

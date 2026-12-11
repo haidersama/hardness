@@ -1,0 +1,40 @@
+id: perm-etc-ld-so-preload
+info:
+  name: "/etc/ld.so.preload permissions"
+  author: hardness
+  description: >
+    Every library named in /etc/ld.so.preload is injected into every process
+    on the system, including root's. A writable preload file is a classic
+    rootkit persistence and privilege-escalation spot. The fix only removes
+    permission bits, so a stricter mode is never loosened.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on
+    /etc/ld.so.preload (chown root:root /etc/ld.so.preload; chmod 0644
+    /etc/ld.so.preload).
+  references:
+    - "ld.so(8) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/ld.so.preload"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/ld.so.preload permissions are 0644 or stricter"
+  fail_message: "/etc/ld.so.preload permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/ld.so.preload"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/ld.so.preload"

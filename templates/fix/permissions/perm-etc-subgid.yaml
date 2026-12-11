@@ -1,0 +1,39 @@
+id: perm-etc-subgid
+info:
+  name: "/etc/subgid permissions"
+  author: hardness
+  description: >
+    /etc/subgid assigns the group-ID ranges each account may map into user
+    namespaces. A writable file lets a local user grant themselves ranges
+    that overlap other groups. The fix only removes permission bits, so a
+    stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on /etc/subgid
+    (chown root:root /etc/subgid; chmod 0644 /etc/subgid).
+  references:
+    - "subgid(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/subgid"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/subgid permissions are 0644 or stricter"
+  fail_message: "/etc/subgid permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/subgid"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/subgid"

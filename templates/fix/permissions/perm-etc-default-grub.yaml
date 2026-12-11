@@ -1,0 +1,40 @@
+id: perm-etc-default-grub
+info:
+  name: "/etc/default/grub permissions"
+  author: hardness
+  description: >
+    /etc/default/grub supplies the kernel command line the next time the
+    boot menu is rebuilt. A writable file lets a local user add options such
+    as init=/bin/bash or switch off security modules. The fix only removes
+    permission bits, so a stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on
+    /etc/default/grub (chown root:root /etc/default/grub; chmod 0644
+    /etc/default/grub).
+  references:
+    - "update-grub(8) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/default/grub"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/default/grub permissions are 0644 or stricter"
+  fail_message: "/etc/default/grub permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/default/grub"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/default/grub"

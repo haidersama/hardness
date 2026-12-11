@@ -1,0 +1,76 @@
+id: audit-rules-scope-sudoers-d
+info:
+  name: "Audit rule watches /etc/sudoers.d/"
+  author: hardness
+  description: >
+    Without a watch on /etc/sudoers.d, the audit trail does not record
+    changes to sudo policy drop-ins. An intruder, or an administrator acting
+    outside change control, could alter this directory and leave no record.
+    The fix writes its own drop-in
+    (/etc/audit/rules.d/99-hardness-scope-sudoers-d.rules) with a
+    write-and-attribute watch tagged 'scope'.
+  severity: medium
+  remediation: >
+    Add '-w /etc/sudoers.d/ -p wa -k scope' to a file in /etc/audit/rules.d/
+    and load it with 'augenrules --load'.
+  references:
+    - "audit.rules(7) manual page"
+    - "auditctl(8) manual page"
+  classification:
+    cwe: ["CWE-778"]
+  tags: [audit, logging, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/audit/rules.d/*.rules"
+  extra_paths:
+    - "/etc/audit/audit.rules"
+  pattern: '(?m)^\s*-w\s+/etc/sudoers\.d/?\s+(?:\S+\s+)*?-p\s+[rx]*(?:wa|aw)[rx]*\b'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "/etc/sudoers.d is watched for writes and attribute changes"
+  fail_message: "/etc/sudoers.d has no audit watch for writes and attribute changes"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/audit/rules.d/99-hardness-scope-sudoers-d.rules"
+  match_pattern: '^\s*-w\s+/etc/sudoers\.d/?\s'
+  desired_line: "-w /etc/sudoers.d/ -p wa -k scope"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/audit/rules.d/99-hardness-scope-sudoers-d.rules"
+  match_pattern: '^\s*-w\s+/etc/sudoers\.d/?\s'
+  desired_line: "-w /etc/sudoers.d/ -p wa -k scope"
+
+post_fix_note: "Run 'augenrules --load' (or restart auditd) to apply. If the audit configuration is locked with '-e 2', a reboot is needed."
+
+examples:
+  - name: "standard watch passes"
+    expect: pass
+    content: "-w /etc/sudoers.d/ -p wa -k scope\n"
+  - name: "read and attribute flags in another order pass"
+    expect: pass
+    content: "## rules\r\n  -w   /etc/sudoers.d\t-p rwa -k other\r\n"
+  - name: "filter key given before permissions passes"
+    expect: pass
+    content: "-w /etc/sudoers.d -k scope -p wa\n"
+  - name: "read-only watch fails"
+    expect: fail
+    content: "-w /etc/sudoers.d/ -p r -k scope\n"
+  - name: "write-only watch fails"
+    expect: fail
+    content: "-w /etc/sudoers.d/ -p w -k scope\n"
+  - name: "similarly named path fails"
+    expect: fail
+    content: "-w /etc/sudoers.dx -p wa -k scope\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "# -w /etc/sudoers.d/ -p wa -k scope\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no audit rules skips"
+    expect: skip
+    missing: true
+    content: ""

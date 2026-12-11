@@ -1,0 +1,40 @@
+id: perm-etc-ufw-user6-rules
+info:
+  name: "/etc/ufw/user6.rules permissions"
+  author: hardness
+  description: >
+    user6.rules holds the IPv6 firewall rules you created. A readable file
+    shows an attacker which ports are open; a writable one lets them open
+    the firewall. The fix only removes permission bits, so a stricter mode
+    is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0640 or stricter on
+    /etc/ufw/user6.rules (chown root:root /etc/ufw/user6.rules; chmod 0640
+    /etc/ufw/user6.rules).
+  references:
+    - "ufw(8) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/ufw/user6.rules"
+  max_mode: "0640"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/ufw/user6.rules permissions are 0640 or stricter"
+  fail_message: "/etc/ufw/user6.rules permissions are looser than 0640 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/ufw/user6.rules"
+  max_mode: "0640"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/ufw/user6.rules"

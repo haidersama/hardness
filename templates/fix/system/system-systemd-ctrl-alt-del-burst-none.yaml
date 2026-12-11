@@ -1,0 +1,66 @@
+id: system-systemd-ctrl-alt-del-burst-none
+info:
+  name: "Repeated Ctrl-Alt-Delete does not force a reboot (CtrlAltDelBurstAction=none)"
+  author: hardness
+  description: >
+    By default, pressing Ctrl-Alt-Delete seven times within two seconds
+    makes systemd reboot immediately, skipping a clean shutdown. Anyone at a
+    console can use that to take a server down.
+  severity: low
+  remediation: >
+    Set 'CtrlAltDelBurstAction=none' in /etc/systemd/system.conf.
+  references:
+    - "systemd-system.conf(5) manual page"
+  classification:
+    cwe: ["CWE-749"]
+  tags: [system, systemd, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/systemd/system.conf"
+  key: "CtrlAltDelBurstAction"
+  desired: "none"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "a burst of Ctrl-Alt-Delete does nothing"
+  fail_message: "a burst of Ctrl-Alt-Delete forces an immediate reboot"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/systemd/system.conf"
+  match_pattern: '^\s*CtrlAltDelBurstAction\s*='
+  desired_line: "CtrlAltDelBurstAction=none"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/systemd/system.conf"
+  match_pattern: '^\s*CtrlAltDelBurstAction\s*='
+  desired_line: "CtrlAltDelBurstAction=none"
+  create_if_missing: false
+
+post_fix_note: "Also mask ctrl-alt-del.target with 'systemctl mask ctrl-alt-del.target' if single presses should be ignored too."
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "CtrlAltDelBurstAction=none\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  CtrlAltDelBurstAction=none  # reviewed\r\n"
+  - name: "non-compliant value reboot-force fails"
+    expect: fail
+    content: "CtrlAltDelBurstAction=reboot-force\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "CtrlAltDelBurstAction=none\nCtrlAltDelBurstAction=reboot-force\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# CtrlAltDelBurstAction=none\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

@@ -1,0 +1,79 @@
+id: audit-auditd-space-left-action
+info:
+  name: "auditd warns an administrator when disk space runs low (space_left_action)"
+  author: hardness
+  description: >
+    When free space under the audit log directory drops below space_left,
+    auditd should notify someone. Left at the default (syslog) the warning
+    can go unseen until auditing stops altogether.
+  severity: medium
+  remediation: >
+    Set 'space_left_action = email' in /etc/audit/auditd.conf and restart
+    auditd.
+  references:
+    - "auditd.conf(5) manual page"
+  classification:
+    cwe: ["CWE-779"]
+  tags: [audit, logging, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/audit/auditd.conf"
+  key: "space_left_action"
+  op: "in"
+  desired:
+    - "email"
+    - "exec"
+    - "single"
+    - "halt"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "auditd alerts an administrator or stops the system when disk space is low"
+  fail_message: "auditd does not alert an administrator when disk space is low"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/audit/auditd.conf"
+  match_pattern: '^\s*space_left_action\s*='
+  desired_line: "space_left_action = email"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/audit/auditd.conf"
+  match_pattern: '^\s*space_left_action\s*='
+  desired_line: "space_left_action = email"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "space_left_action = email\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  space_left_action = email  # reviewed\r\n"
+  - name: "compliant value exec passes"
+    expect: pass
+    content: "space_left_action = exec\n"
+  - name: "compliant value halt passes"
+    expect: pass
+    content: "space_left_action = halt\n"
+  - name: "non-compliant value syslog fails"
+    expect: fail
+    content: "space_left_action = syslog\n"
+  - name: "non-compliant value ignore fails"
+    expect: fail
+    content: "space_left_action = ignore\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "space_left_action = email\nspace_left_action = syslog\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# space_left_action = email\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

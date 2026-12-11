@@ -1,0 +1,76 @@
+id: audit-rules-logins-faillock
+info:
+  name: "Audit rule watches /var/run/faillock/"
+  author: hardness
+  description: >
+    Without a watch on /var/run/faillock, the audit trail does not record
+    changes to the failed-login lockout records. An intruder, or an
+    administrator acting outside change control, could alter this directory
+    and leave no record. The fix writes its own drop-in
+    (/etc/audit/rules.d/99-hardness-logins-faillock.rules) with a
+    write-and-attribute watch tagged 'logins'.
+  severity: low
+  remediation: >
+    Add '-w /var/run/faillock/ -p wa -k logins' to a file in
+    /etc/audit/rules.d/ and load it with 'augenrules --load'.
+  references:
+    - "audit.rules(7) manual page"
+    - "auditctl(8) manual page"
+  classification:
+    cwe: ["CWE-778"]
+  tags: [audit, logging, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/audit/rules.d/*.rules"
+  extra_paths:
+    - "/etc/audit/audit.rules"
+  pattern: '(?m)^\s*-w\s+/var/run/faillock/?\s+(?:\S+\s+)*?-p\s+[rx]*(?:wa|aw)[rx]*\b'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "/var/run/faillock is watched for writes and attribute changes"
+  fail_message: "/var/run/faillock has no audit watch for writes and attribute changes"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/audit/rules.d/99-hardness-logins-faillock.rules"
+  match_pattern: '^\s*-w\s+/var/run/faillock/?\s'
+  desired_line: "-w /var/run/faillock/ -p wa -k logins"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/audit/rules.d/99-hardness-logins-faillock.rules"
+  match_pattern: '^\s*-w\s+/var/run/faillock/?\s'
+  desired_line: "-w /var/run/faillock/ -p wa -k logins"
+
+post_fix_note: "Run 'augenrules --load' (or restart auditd) to apply. If the audit configuration is locked with '-e 2', a reboot is needed."
+
+examples:
+  - name: "standard watch passes"
+    expect: pass
+    content: "-w /var/run/faillock/ -p wa -k logins\n"
+  - name: "read and attribute flags in another order pass"
+    expect: pass
+    content: "## rules\r\n  -w   /var/run/faillock\t-p rwa -k other\r\n"
+  - name: "filter key given before permissions passes"
+    expect: pass
+    content: "-w /var/run/faillock -k logins -p wa\n"
+  - name: "read-only watch fails"
+    expect: fail
+    content: "-w /var/run/faillock/ -p r -k logins\n"
+  - name: "write-only watch fails"
+    expect: fail
+    content: "-w /var/run/faillock/ -p w -k logins\n"
+  - name: "similarly named path fails"
+    expect: fail
+    content: "-w /var/run/faillockx -p wa -k logins\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "# -w /var/run/faillock/ -p wa -k logins\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no audit rules skips"
+    expect: skip
+    missing: true
+    content: ""

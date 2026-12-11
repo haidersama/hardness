@@ -1,0 +1,40 @@
+id: perm-etc-security-faillock-conf
+info:
+  name: "/etc/security/faillock.conf permissions"
+  author: hardness
+  description: >
+    faillock.conf sets how many failed logins lock an account and for how
+    long. A writable file lets a local user switch the lockout off to make
+    password guessing easier. The fix only removes permission bits, so a
+    stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on
+    /etc/security/faillock.conf (chown root:root
+    /etc/security/faillock.conf; chmod 0644 /etc/security/faillock.conf).
+  references:
+    - "faillock.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/security/faillock.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/security/faillock.conf permissions are 0644 or stricter"
+  fail_message: "/etc/security/faillock.conf permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/security/faillock.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/security/faillock.conf"

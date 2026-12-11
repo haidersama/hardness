@@ -1,0 +1,50 @@
+id: ssh-gssapi-authentication-disabled
+info:
+  name: "SSH GSSAPI authentication disabled"
+  author: hardness
+  description: >
+    GSSAPI (Kerberos) logins add a second, rarely used authentication code
+    path to sshd. If you do not use Kerberos single sign-on, turning it off
+    removes that attack surface.
+  severity: low
+  remediation: >
+    Set 'GSSAPIAuthentication no' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [ssh, linux, high-risk]
+
+detect:
+  type: "ssh-directive"
+  key: "GSSAPIAuthentication"
+  desired: "no"
+  pass_message: "SSH GSSAPIAuthentication is disabled"
+  fail_message: "SSH GSSAPIAuthentication is enabled"
+
+fix:
+  type: "ssh-directive"
+  key: "GSSAPIAuthentication"
+  desired: "no"
+
+rollback:
+  type: "ssh-directive"
+  key: "GSSAPIAuthentication"
+  desired: "no"
+
+post_fix_note: "This breaks Kerberos single sign-on over SSH. Do not apply it on hosts that use it. Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) and test a new login before closing your session."
+
+examples:
+  - name: "explicit no passes"
+    expect: pass
+    content: "GSSAPIAuthentication no\n"
+  - name: "OpenSSH default passes"
+    expect: pass
+    content: "Port 22\n"
+  - name: "explicit yes fails"
+    expect: fail
+    content: "GSSAPIAuthentication yes\n"
+  - name: "missing sshd config skips"
+    expect: skip
+    missing: true
+    content: ""

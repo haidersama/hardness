@@ -1,0 +1,65 @@
+id: system-journald-compress
+info:
+  name: "journald compresses large log entries (Compress=yes)"
+  author: hardness
+  description: >
+    Compression lets the journal keep more history in the same disk budget,
+    so an attacker has to produce more noise to push old evidence out of a
+    size-limited journal.
+  severity: low
+  remediation: >
+    Set 'Compress=yes' in /etc/systemd/journald.conf and restart
+    systemd-journald.
+  references:
+    - "journald.conf(5) manual page"
+  classification:
+    cwe: ["CWE-778"]
+  tags: [system, systemd, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/systemd/journald.conf"
+  key: "Compress"
+  desired: "yes"
+  if_unset: "pass"
+  if_missing: "skip"
+  pass_message: "journald compresses large entries"
+  fail_message: "journald compression is disabled"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/systemd/journald.conf"
+  match_pattern: '^\s*Compress\s*='
+  desired_line: "Compress=yes"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/systemd/journald.conf"
+  match_pattern: '^\s*Compress\s*='
+  desired_line: "Compress=yes"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "Compress=yes\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  Compress=yes  # reviewed\r\n"
+  - name: "non-compliant value no fails"
+    expect: fail
+    content: "Compress=no\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "Compress=yes\nCompress=no\n"
+  - name: "unset uses the compliant default"
+    expect: pass
+    content: ""
+  - name: "commented-out line uses the compliant default"
+    expect: pass
+    content: "# Compress=yes\n"
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

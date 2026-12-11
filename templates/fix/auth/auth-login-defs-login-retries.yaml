@@ -1,0 +1,68 @@
+id: auth-login-defs-login-retries
+info:
+  name: "Login attempts per session are limited (LOGIN_RETRIES)"
+  author: hardness
+  description: >
+    LOGIN_RETRIES is how many password attempts login(1) allows before it
+    hangs up. A high value lets a person at a console or serial line guess
+    passwords with fewer pauses.
+  severity: low
+  remediation: >
+    Set 'LOGIN_RETRIES 3' (or any value of 5 or less) in /etc/login.defs.
+  references:
+    - "login.defs(5) manual page"
+  classification:
+    cwe: ["CWE-307"]
+  tags: [auth, passwords, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/login.defs"
+  key: "LOGIN_RETRIES"
+  op: "le"
+  desired: "5"
+  if_unset: "pass"
+  if_missing: "skip"
+  pass_message: "LOGIN_RETRIES is 5 or fewer"
+  fail_message: "LOGIN_RETRIES allows more than 5 attempts"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/login.defs"
+  match_pattern: '^\s*LOGIN_RETRIES\s'
+  desired_line: "LOGIN_RETRIES 3"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/login.defs"
+  match_pattern: '^\s*LOGIN_RETRIES\s'
+  desired_line: "LOGIN_RETRIES 3"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "LOGIN_RETRIES 3\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  LOGIN_RETRIES\t3  # reviewed\r\n"
+  - name: "compliant value 5 passes"
+    expect: pass
+    content: "LOGIN_RETRIES 5\n"
+  - name: "non-compliant value 10 fails"
+    expect: fail
+    content: "LOGIN_RETRIES 10\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "LOGIN_RETRIES 3\nLOGIN_RETRIES 10\n"
+  - name: "unset uses the compliant default"
+    expect: pass
+    content: ""
+  - name: "commented-out line uses the compliant default"
+    expect: pass
+    content: "# LOGIN_RETRIES 3\n"
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

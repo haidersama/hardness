@@ -1,0 +1,45 @@
+id: perm-var-log-btmp
+info:
+  name: "/var/log/btmp permissions"
+  author: hardness
+  description: >
+    btmp records failed logins, and users often type their password into the
+    username prompt by mistake. A world-readable btmp leaks those passwords,
+    and a writable one lets an intruder erase evidence of guessing. Owner
+    root and group root/utmp are accepted so the usual distribution defaults
+    pass. The fix only removes permission bits, so a stricter mode is never
+    loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0660 or stricter on /var/log/btmp
+    (chown root:root /var/log/btmp; chmod 0660 /var/log/btmp).
+  references:
+    - "utmp(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/var/log/btmp"
+  max_mode: "0660"
+  owner: "root"
+  group:
+    - "root"
+    - "utmp"
+  if_missing: "skip"
+  pass_message: "/var/log/btmp permissions are 0660 or stricter"
+  fail_message: "/var/log/btmp permissions are looser than 0660 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/var/log/btmp"
+  max_mode: "0660"
+  owner: "root"
+  group:
+    - "root"
+    - "utmp"
+
+rollback:
+  type: "file-permission"
+  path: "/var/log/btmp"

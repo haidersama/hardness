@@ -1,0 +1,39 @@
+id: perm-etc-ssh
+info:
+  name: "/etc/ssh directory permissions"
+  author: hardness
+  description: >
+    /etc/ssh holds the SSH server and client configuration and the host
+    keys. A writable directory lets a local user replace sshd_config or swap
+    host keys for their own. The fix only removes permission bits, so a
+    stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0755 or stricter on /etc/ssh (chown
+    root:root /etc/ssh; chmod 0755 /etc/ssh).
+  references:
+    - "sshd(8) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/ssh"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/ssh permissions are 0755 or stricter"
+  fail_message: "/etc/ssh permissions are looser than 0755 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/ssh"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/ssh"

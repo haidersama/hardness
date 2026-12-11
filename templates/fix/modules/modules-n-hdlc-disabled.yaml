@@ -1,0 +1,79 @@
+id: modules-n-hdlc-disabled
+info:
+  name: "Kernel module n_hdlc cannot be loaded"
+  author: hardness
+  description: >
+    n_hdlc is the HDLC serial line discipline, which has had local
+    privilege-escalation bugs. Servers almost never need it, and the kernel
+    loads modules on demand, so an unprivileged local user can trigger an
+    unneeded driver simply by requesting the protocol or mounting an image;
+    every extra driver is kernel attack surface. The fix writes its own
+    drop-in (/etc/modprobe.d/hardness-n-hdlc.conf); a module already blocked
+    by an 'install n_hdlc /bin/false' (or /bin/true) rule in any modprobe.d
+    file passes without changes.
+  severity: medium
+  remediation: >
+    Add 'install n_hdlc /bin/false' (and optionally 'blacklist n_hdlc') to a
+    file in /etc/modprobe.d/, then unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+n[-_]hdlc\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "n_hdlc is blocked from loading by a modprobe.d install rule"
+  fail_message: "n_hdlc can still be loaded (no 'install n_hdlc /bin/false' rule in modprobe.d)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-n-hdlc.conf"
+  match_pattern: '^\s*install\s+n[-_]hdlc\s'
+  desired_line: "install n_hdlc /bin/false"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-n-hdlc.conf"
+  match_pattern: '^\s*install\s+n[-_]hdlc\s'
+  desired_line: "install n_hdlc /bin/false"
+
+post_fix_note: "This stops future loads only. If n_hdlc is already loaded, unload it with 'modprobe -r n_hdlc' or reboot, and refresh the initramfs ('update-initramfs -u' or 'dracut -f') if it is included there."
+
+examples:
+  - name: "false rule passes"
+    expect: pass
+    content: "install n_hdlc /bin/false\n"
+  - name: "hyphen and underscore spellings are equivalent"
+    expect: pass
+    content: "install n-hdlc /bin/false\n"
+  - name: "legacy true rule passes"
+    expect: pass
+    content: "# hardening\ninstall n_hdlc /usr/bin/true\n"
+  - name: "extra whitespace and crlf passes"
+    expect: pass
+    content: "blacklist n_hdlc\r\n  install\tn_hdlc  /bin/false  \r\n"
+  - name: "blacklist only fails"
+    expect: fail
+    content: "blacklist n_hdlc\n"
+  - name: "different command fails"
+    expect: fail
+    content: "install n_hdlc /sbin/modprobe --ignore-install n_hdlc\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "# install n_hdlc /bin/false\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no modprobe.d files skips"
+    expect: skip
+    missing: true
+    content: ""

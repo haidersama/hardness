@@ -1,0 +1,45 @@
+id: sysctl-arp-ignore
+info:
+  name: "Hosts only answer ARP for addresses on the receiving interface"
+  author: hardness
+  description: >
+    With arp_ignore at 0 a multi-homed host answers ARP requests for any of
+    its addresses on any interface. That leaks the addresses of internal
+    networks to the segment and enables 'ARP flux', where traffic reaches
+    the wrong interface. Setting it to 1 answers only for addresses
+    configured on the interface that received the request.
+  severity: low
+  remediation: >
+    Set net.ipv4.conf.all.arp_ignore = 1 and
+    net.ipv4.conf.default.arp_ignore = 1 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "Linux kernel documentation: networking/ip-sysctl (arp_ignore)"
+  classification:
+    cwe: ["CWE-200"]
+  tags: [sysctl, network, linux]
+
+detect:
+  type: "sysctl"
+  keys:
+    - "net.ipv4.conf.all.arp_ignore"
+    - "net.ipv4.conf.default.arp_ignore"
+  op: "ge"
+  desired: "1"
+  if_missing: "skip"
+  pass_message: "ARP replies are limited to the receiving interface (all + default)"
+  fail_message: "ARP replies are sent for addresses on other interfaces"
+
+fix:
+  type: "sysctl"
+  keys:
+    - "net.ipv4.conf.all.arp_ignore"
+    - "net.ipv4.conf.default.arp_ignore"
+  op: "ge"
+  desired: "1"
+
+rollback:
+  type: "sysctl"
+  keys:
+    - "net.ipv4.conf.all.arp_ignore"
+    - "net.ipv4.conf.default.arp_ignore"
+  desired: "1"

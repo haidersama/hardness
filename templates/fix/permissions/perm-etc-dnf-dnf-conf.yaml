@@ -1,0 +1,40 @@
+id: perm-etc-dnf-dnf-conf
+info:
+  name: "/etc/dnf/dnf.conf permissions"
+  author: hardness
+  description: >
+    dnf.conf controls whether package signatures are checked. A writable
+    file lets a local user switch signature checking off and then feed the
+    system malicious packages. The fix only removes permission bits, so a
+    stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on
+    /etc/dnf/dnf.conf (chown root:root /etc/dnf/dnf.conf; chmod 0644
+    /etc/dnf/dnf.conf).
+  references:
+    - "dnf.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/dnf/dnf.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/dnf/dnf.conf permissions are 0644 or stricter"
+  fail_message: "/etc/dnf/dnf.conf permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/dnf/dnf.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/dnf/dnf.conf"

@@ -1,0 +1,76 @@
+id: modules-nilfs2-disabled
+info:
+  name: "Kernel module nilfs2 cannot be loaded"
+  author: hardness
+  description: >
+    nilfs2 is the NILFS2 log-structured filesystem. Servers almost never
+    need it, and the kernel loads modules on demand, so an unprivileged
+    local user can trigger an unneeded driver simply by requesting the
+    protocol or mounting an image; every extra driver is kernel attack
+    surface. The fix writes its own drop-in
+    (/etc/modprobe.d/hardness-nilfs2.conf); a module already blocked by an
+    'install nilfs2 /bin/false' (or /bin/true) rule in any modprobe.d file
+    passes without changes.
+  severity: low
+  remediation: >
+    Add 'install nilfs2 /bin/false' (and optionally 'blacklist nilfs2') to a
+    file in /etc/modprobe.d/, then unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+nilfs2\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "nilfs2 is blocked from loading by a modprobe.d install rule"
+  fail_message: "nilfs2 can still be loaded (no 'install nilfs2 /bin/false' rule in modprobe.d)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-nilfs2.conf"
+  match_pattern: '^\s*install\s+nilfs2\s'
+  desired_line: "install nilfs2 /bin/false"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-nilfs2.conf"
+  match_pattern: '^\s*install\s+nilfs2\s'
+  desired_line: "install nilfs2 /bin/false"
+
+post_fix_note: "This stops future loads only. If nilfs2 is already loaded, unload it with 'modprobe -r nilfs2' or reboot, and refresh the initramfs ('update-initramfs -u' or 'dracut -f') if it is included there."
+
+examples:
+  - name: "false rule passes"
+    expect: pass
+    content: "install nilfs2 /bin/false\n"
+  - name: "legacy true rule passes"
+    expect: pass
+    content: "# hardening\ninstall nilfs2 /usr/bin/true\n"
+  - name: "extra whitespace and crlf passes"
+    expect: pass
+    content: "blacklist nilfs2\r\n  install\tnilfs2  /bin/false  \r\n"
+  - name: "blacklist only fails"
+    expect: fail
+    content: "blacklist nilfs2\n"
+  - name: "different command fails"
+    expect: fail
+    content: "install nilfs2 /sbin/modprobe --ignore-install nilfs2\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "# install nilfs2 /bin/false\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no modprobe.d files skips"
+    expect: skip
+    missing: true
+    content: ""

@@ -1,0 +1,78 @@
+id: modules-thunderbolt-disabled
+info:
+  name: "Kernel module thunderbolt cannot be loaded"
+  author: hardness
+  description: >
+    thunderbolt is the Thunderbolt bus driver. Thunderbolt peripherals have
+    DMA access that has been abused to read memory (the Thunderclap class of
+    attacks). Servers almost never need it, and the kernel loads modules on
+    demand, so an unprivileged local user can trigger an unneeded driver
+    simply by requesting the protocol or mounting an image; every extra
+    driver is kernel attack surface. The fix writes its own drop-in
+    (/etc/modprobe.d/hardness-thunderbolt.conf); a module already blocked by
+    an 'install thunderbolt /bin/false' (or /bin/true) rule in any
+    modprobe.d file passes without changes. Do not apply this on a laptop or
+    workstation that uses Thunderbolt docks or storage.
+  severity: medium
+  remediation: >
+    Add 'install thunderbolt /bin/false' (and optionally 'blacklist
+    thunderbolt') to a file in /etc/modprobe.d/, then unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+thunderbolt\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "thunderbolt is blocked from loading by a modprobe.d install rule"
+  fail_message: "thunderbolt can still be loaded (no 'install thunderbolt /bin/false' rule in modprobe.d)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-thunderbolt.conf"
+  match_pattern: '^\s*install\s+thunderbolt\s'
+  desired_line: "install thunderbolt /bin/false"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-thunderbolt.conf"
+  match_pattern: '^\s*install\s+thunderbolt\s'
+  desired_line: "install thunderbolt /bin/false"
+
+post_fix_note: "This stops future loads only. If thunderbolt is already loaded, unload it with 'modprobe -r thunderbolt' or reboot, and refresh the initramfs ('update-initramfs -u' or 'dracut -f') if it is included there."
+
+examples:
+  - name: "false rule passes"
+    expect: pass
+    content: "install thunderbolt /bin/false\n"
+  - name: "legacy true rule passes"
+    expect: pass
+    content: "# hardening\ninstall thunderbolt /usr/bin/true\n"
+  - name: "extra whitespace and crlf passes"
+    expect: pass
+    content: "blacklist thunderbolt\r\n  install\tthunderbolt  /bin/false  \r\n"
+  - name: "blacklist only fails"
+    expect: fail
+    content: "blacklist thunderbolt\n"
+  - name: "different command fails"
+    expect: fail
+    content: "install thunderbolt /sbin/modprobe --ignore-install thunderbolt\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "# install thunderbolt /bin/false\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no modprobe.d files skips"
+    expect: skip
+    missing: true
+    content: ""

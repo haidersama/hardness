@@ -1,0 +1,79 @@
+id: modules-firewire-ohci-disabled
+info:
+  name: "Kernel module firewire-ohci cannot be loaded"
+  author: hardness
+  description: >
+    firewire-ohci is the FireWire OHCI host-controller driver, which gives
+    attached devices direct memory access (DMA). Servers almost never need
+    it, and the kernel loads modules on demand, so an unprivileged local
+    user can trigger an unneeded driver simply by requesting the protocol or
+    mounting an image; every extra driver is kernel attack surface. The fix
+    writes its own drop-in (/etc/modprobe.d/hardness-firewire-ohci.conf); a
+    module already blocked by an 'install firewire-ohci /bin/false' (or
+    /bin/true) rule in any modprobe.d file passes without changes.
+  severity: medium
+  remediation: >
+    Add 'install firewire-ohci /bin/false' (and optionally 'blacklist
+    firewire-ohci') to a file in /etc/modprobe.d/, then unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+firewire[-_]ohci\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "firewire-ohci is blocked from loading by a modprobe.d install rule"
+  fail_message: "firewire-ohci can still be loaded (no 'install firewire-ohci /bin/false' rule in modprobe.d)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-firewire-ohci.conf"
+  match_pattern: '^\s*install\s+firewire[-_]ohci\s'
+  desired_line: "install firewire-ohci /bin/false"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-firewire-ohci.conf"
+  match_pattern: '^\s*install\s+firewire[-_]ohci\s'
+  desired_line: "install firewire-ohci /bin/false"
+
+post_fix_note: "This stops future loads only. If firewire-ohci is already loaded, unload it with 'modprobe -r firewire-ohci' or reboot, and refresh the initramfs ('update-initramfs -u' or 'dracut -f') if it is included there."
+
+examples:
+  - name: "false rule passes"
+    expect: pass
+    content: "install firewire-ohci /bin/false\n"
+  - name: "hyphen and underscore spellings are equivalent"
+    expect: pass
+    content: "install firewire_ohci /bin/false\n"
+  - name: "legacy true rule passes"
+    expect: pass
+    content: "# hardening\ninstall firewire-ohci /usr/bin/true\n"
+  - name: "extra whitespace and crlf passes"
+    expect: pass
+    content: "blacklist firewire-ohci\r\n  install\tfirewire-ohci  /bin/false  \r\n"
+  - name: "blacklist only fails"
+    expect: fail
+    content: "blacklist firewire-ohci\n"
+  - name: "different command fails"
+    expect: fail
+    content: "install firewire-ohci /sbin/modprobe --ignore-install firewire-ohci\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "# install firewire-ohci /bin/false\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no modprobe.d files skips"
+    expect: skip
+    missing: true
+    content: ""

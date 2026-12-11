@@ -1,0 +1,40 @@
+id: perm-etc-security-access-conf
+info:
+  name: "/etc/security/access.conf permissions"
+  author: hardness
+  description: >
+    access.conf, read by pam_access, decides which users may log in from
+    where. A writable file lets a local user grant themselves or others
+    access that was meant to be denied. The fix only removes permission
+    bits, so a stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on
+    /etc/security/access.conf (chown root:root /etc/security/access.conf;
+    chmod 0644 /etc/security/access.conf).
+  references:
+    - "access.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/security/access.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/security/access.conf permissions are 0644 or stricter"
+  fail_message: "/etc/security/access.conf permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/security/access.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/security/access.conf"

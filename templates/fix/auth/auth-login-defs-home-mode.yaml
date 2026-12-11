@@ -1,0 +1,76 @@
+id: auth-login-defs-home-mode
+info:
+  name: "New home directories are not world-readable (HOME_MODE)"
+  author: hardness
+  description: >
+    HOME_MODE sets the permissions of home directories created for new
+    accounts. At the traditional default every user can read every other
+    user's files, including shell history and keys left in the home
+    directory.
+  severity: medium
+  remediation: >
+    Set 'HOME_MODE 0750' (or 0700) in /etc/login.defs. This applies to
+    accounts created afterwards; fix existing homes with chmod.
+  references:
+    - "login.defs(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [auth, passwords, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/login.defs"
+  key: "HOME_MODE"
+  op: "in"
+  desired:
+    - "0700"
+    - "0750"
+    - "700"
+    - "750"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "HOME_MODE keeps new home directories private"
+  fail_message: "HOME_MODE is missing or allows other users to read new home directories"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/login.defs"
+  match_pattern: '^\s*HOME_MODE\s'
+  desired_line: "HOME_MODE 0750"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/login.defs"
+  match_pattern: '^\s*HOME_MODE\s'
+  desired_line: "HOME_MODE 0750"
+  create_if_missing: false
+
+post_fix_note: "This only affects home directories created after the change. Review existing ones with 'ls -ld /home/*'."
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "HOME_MODE 0750\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  HOME_MODE\t0750  # reviewed\r\n"
+  - name: "compliant value 0700 passes"
+    expect: pass
+    content: "HOME_MODE 0700\n"
+  - name: "non-compliant value 0755 fails"
+    expect: fail
+    content: "HOME_MODE 0755\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "HOME_MODE 0750\nHOME_MODE 0755\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# HOME_MODE 0750\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

@@ -1,0 +1,45 @@
+id: perm-var-log-audit-audit-log
+info:
+  name: "/var/log/audit/audit.log permissions"
+  author: hardness
+  description: >
+    audit.log holds the audit trail. A readable log lets any local user
+    study what is monitored; a writable one lets an intruder erase or forge
+    records. Owner root and group root/adm are accepted so the usual
+    distribution defaults pass. The fix only removes permission bits, so a
+    stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0640 or stricter on
+    /var/log/audit/audit.log (chown root:root /var/log/audit/audit.log;
+    chmod 0640 /var/log/audit/audit.log).
+  references:
+    - "auditd.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/var/log/audit/audit.log"
+  max_mode: "0640"
+  owner: "root"
+  group:
+    - "root"
+    - "adm"
+  if_missing: "skip"
+  pass_message: "/var/log/audit/audit.log permissions are 0640 or stricter"
+  fail_message: "/var/log/audit/audit.log permissions are looser than 0640 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/var/log/audit/audit.log"
+  max_mode: "0640"
+  owner: "root"
+  group:
+    - "root"
+    - "adm"
+
+rollback:
+  type: "file-permission"
+  path: "/var/log/audit/audit.log"

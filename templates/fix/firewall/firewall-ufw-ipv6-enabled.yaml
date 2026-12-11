@@ -1,0 +1,65 @@
+id: firewall-ufw-ipv6-enabled
+info:
+  name: "ufw also manages IPv6 rules (IPV6=yes)"
+  author: hardness
+  description: >
+    With IPV6=no, ufw leaves the IPv6 firewall empty. A host with an IPv6
+    address then has every service open over IPv6 while IPv4 looks locked
+    down.
+  severity: medium
+  remediation: >
+    Set 'IPV6=yes' in /etc/default/ufw and run 'ufw reload'.
+  references:
+    - "ufw(8) manual page"
+    - "ufw-framework(8) manual page"
+  classification:
+    cwe: ["CWE-1188"]
+  tags: [firewall, ufw, network, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/default/ufw"
+  key: "IPV6"
+  desired: "yes"
+  if_unset: "pass"
+  if_missing: "skip"
+  pass_message: "ufw manages IPv6 rules"
+  fail_message: "ufw does not manage IPv6 rules, so IPv6 traffic is unfiltered"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/default/ufw"
+  match_pattern: '^\s*IPV6\s*='
+  desired_line: "IPV6=yes"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/default/ufw"
+  match_pattern: '^\s*IPV6\s*='
+  desired_line: "IPV6=yes"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "IPV6=yes\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  IPV6=yes  # reviewed\r\n"
+  - name: "non-compliant value no fails"
+    expect: fail
+    content: "IPV6=no\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "IPV6=yes\nIPV6=no\n"
+  - name: "unset uses the compliant default"
+    expect: pass
+    content: ""
+  - name: "commented-out line uses the compliant default"
+    expect: pass
+    content: "# IPV6=yes\n"
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

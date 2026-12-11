@@ -1,0 +1,39 @@
+id: perm-etc-bash-bashrc
+info:
+  name: "/etc/bash.bashrc permissions"
+  author: hardness
+  description: >
+    /etc/bash.bashrc is run by every interactive bash shell, including
+    root's. A writable file lets a local user run commands as whoever opens
+    a shell next. The fix only removes permission bits, so a stricter mode
+    is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on /etc/bash.bashrc
+    (chown root:root /etc/bash.bashrc; chmod 0644 /etc/bash.bashrc).
+  references:
+    - "bash(1) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/bash.bashrc"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/bash.bashrc permissions are 0644 or stricter"
+  fail_message: "/etc/bash.bashrc permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/bash.bashrc"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/bash.bashrc"

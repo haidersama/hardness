@@ -1,0 +1,65 @@
+id: system-apport-disabled
+info:
+  name: "Apport crash reporting disabled"
+  author: hardness
+  description: >
+    Apport saves a crashed program's memory and environment into a crash
+    file and can send it to a remote server. Those files can contain
+    passwords and keys, and they are written by a privileged helper, which
+    is a recurring source of local vulnerabilities.
+  severity: medium
+  remediation: >
+    Set 'enabled=0' in /etc/default/apport and stop the apport service.
+  references:
+    - "Ubuntu documentation: Apport"
+  classification:
+    cwe: ["CWE-532"]
+  tags: [system, systemd, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/default/apport"
+  key: "enabled"
+  desired: "0"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "Apport crash reporting is disabled"
+  fail_message: "Apport crash reporting is enabled"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/default/apport"
+  match_pattern: '^\s*enabled\s*='
+  desired_line: "enabled=0"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/default/apport"
+  match_pattern: '^\s*enabled\s*='
+  desired_line: "enabled=0"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "enabled=0\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  enabled=0  # reviewed\r\n"
+  - name: "non-compliant value 1 fails"
+    expect: fail
+    content: "enabled=1\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "enabled=0\nenabled=1\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# enabled=0\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

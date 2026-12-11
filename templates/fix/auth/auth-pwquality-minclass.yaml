@@ -1,0 +1,68 @@
+id: auth-pwquality-minclass
+info:
+  name: "Passwords need at least 3 character classes (minclass)"
+  author: hardness
+  description: >
+    minclass is the number of character types (lowercase, uppercase, digits,
+    other) a new password must contain. Requiring three of four makes
+    passwords far harder to guess than all-lowercase words.
+  severity: medium
+  remediation: >
+    Set 'minclass = 3' (or 4) in /etc/security/pwquality.conf.
+  references:
+    - "pwquality.conf(5) manual page"
+  classification:
+    cwe: ["CWE-521"]
+  tags: [auth, passwords, pam, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/security/pwquality.conf"
+  key: "minclass"
+  op: "ge"
+  desired: "3"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "pwquality requires at least 3 character classes"
+  fail_message: "pwquality does not require at least 3 character classes"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/security/pwquality.conf"
+  match_pattern: '^\s*minclass\s*='
+  desired_line: "minclass = 3"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/security/pwquality.conf"
+  match_pattern: '^\s*minclass\s*='
+  desired_line: "minclass = 3"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "minclass = 3\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  minclass = 3  # reviewed\r\n"
+  - name: "compliant value 4 passes"
+    expect: pass
+    content: "minclass = 4\n"
+  - name: "non-compliant value 1 fails"
+    expect: fail
+    content: "minclass = 1\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "minclass = 3\nminclass = 1\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# minclass = 3\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

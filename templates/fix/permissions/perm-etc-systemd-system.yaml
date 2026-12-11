@@ -1,0 +1,40 @@
+id: perm-etc-systemd-system
+info:
+  name: "/etc/systemd/system directory permissions"
+  author: hardness
+  description: >
+    Unit files in /etc/systemd/system run as root at boot. A writable
+    directory lets a local user add or override a service and get code
+    executed as root. The fix only removes permission bits, so a stricter
+    mode is never loosened.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0755 or stricter on
+    /etc/systemd/system (chown root:root /etc/systemd/system; chmod 0755
+    /etc/systemd/system).
+  references:
+    - "systemd.unit(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/systemd/system"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/systemd/system permissions are 0755 or stricter"
+  fail_message: "/etc/systemd/system permissions are looser than 0755 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/systemd/system"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/systemd/system"

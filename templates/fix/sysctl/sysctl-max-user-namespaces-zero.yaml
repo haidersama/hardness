@@ -1,0 +1,39 @@
+id: sysctl-max-user-namespaces-zero
+info:
+  name: "Unprivileged user namespaces disabled"
+  author: hardness
+  description: >
+    User namespaces let an unprivileged process act as root inside a private
+    namespace. That is the first step of many kernel exploits, because it
+    exposes privileged code paths (netfilter, filesystem mounts) to ordinary
+    users. Setting the limit to 0 closes the door, but it also stops
+    rootless containers, Flatpak and browser sandboxes from starting.
+  severity: medium
+  remediation: >
+    Set user.max_user_namespaces = 0 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "Linux kernel documentation: sysctl/user (max_user_namespaces)"
+    - "user_namespaces(7) manual page"
+  classification:
+    cwe: ["CWE-269"]
+  tags: [sysctl, kernel, namespaces, linux, high-risk]
+
+detect:
+  type: "sysctl"
+  key: "user.max_user_namespaces"
+  desired: "0"
+  if_missing: "skip"
+  pass_message: "user namespaces are disabled"
+  fail_message: "unprivileged user namespaces are allowed"
+
+fix:
+  type: "sysctl"
+  key: "user.max_user_namespaces"
+  desired: "0"
+
+rollback:
+  type: "sysctl"
+  key: "user.max_user_namespaces"
+  desired: "0"
+
+post_fix_note: "This stops rootless Podman/Docker, Flatpak, Chromium and similar sandboxes. Confirm nothing on this host needs them, then roll back with 'hardness rollback --last' if something breaks."

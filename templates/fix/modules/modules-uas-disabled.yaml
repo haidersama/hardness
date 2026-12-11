@@ -1,0 +1,77 @@
+id: modules-uas-disabled
+info:
+  name: "Kernel module uas cannot be loaded"
+  author: hardness
+  description: >
+    uas is the USB Attached SCSI driver, a second USB mass-storage path that
+    keeps working when only usb-storage is blocked. Servers almost never
+    need it, and the kernel loads modules on demand, so an unprivileged
+    local user can trigger an unneeded driver simply by requesting the
+    protocol or mounting an image; every extra driver is kernel attack
+    surface. The fix writes its own drop-in
+    (/etc/modprobe.d/hardness-uas.conf); a module already blocked by an
+    'install uas /bin/false' (or /bin/true) rule in any modprobe.d file
+    passes without changes.
+  severity: low
+  remediation: >
+    Add 'install uas /bin/false' (and optionally 'blacklist uas') to a file
+    in /etc/modprobe.d/, then unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+uas\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "uas is blocked from loading by a modprobe.d install rule"
+  fail_message: "uas can still be loaded (no 'install uas /bin/false' rule in modprobe.d)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-uas.conf"
+  match_pattern: '^\s*install\s+uas\s'
+  desired_line: "install uas /bin/false"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-uas.conf"
+  match_pattern: '^\s*install\s+uas\s'
+  desired_line: "install uas /bin/false"
+
+post_fix_note: "This stops future loads only. If uas is already loaded, unload it with 'modprobe -r uas' or reboot, and refresh the initramfs ('update-initramfs -u' or 'dracut -f') if it is included there."
+
+examples:
+  - name: "false rule passes"
+    expect: pass
+    content: "install uas /bin/false\n"
+  - name: "legacy true rule passes"
+    expect: pass
+    content: "# hardening\ninstall uas /usr/bin/true\n"
+  - name: "extra whitespace and crlf passes"
+    expect: pass
+    content: "blacklist uas\r\n  install\tuas  /bin/false  \r\n"
+  - name: "blacklist only fails"
+    expect: fail
+    content: "blacklist uas\n"
+  - name: "different command fails"
+    expect: fail
+    content: "install uas /sbin/modprobe --ignore-install uas\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "# install uas /bin/false\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no modprobe.d files skips"
+    expect: skip
+    missing: true
+    content: ""

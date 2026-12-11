@@ -1,0 +1,44 @@
+id: perm-var-log-audit
+info:
+  name: "/var/log/audit directory permissions"
+  author: hardness
+  description: >
+    The audit logs record logins, privilege use and file access. If other
+    users can list or write the directory, they can read what the audit
+    trail says about them or remove evidence. Owner root and group root/adm
+    are accepted so the usual distribution defaults pass. The fix only
+    removes permission bits, so a stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0750 or stricter on /var/log/audit
+    (chown root:root /var/log/audit; chmod 0750 /var/log/audit).
+  references:
+    - "auditd.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/var/log/audit"
+  max_mode: "0750"
+  owner: "root"
+  group:
+    - "root"
+    - "adm"
+  if_missing: "skip"
+  pass_message: "/var/log/audit permissions are 0750 or stricter"
+  fail_message: "/var/log/audit permissions are looser than 0750 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/var/log/audit"
+  max_mode: "0750"
+  owner: "root"
+  group:
+    - "root"
+    - "adm"
+
+rollback:
+  type: "file-permission"
+  path: "/var/log/audit"

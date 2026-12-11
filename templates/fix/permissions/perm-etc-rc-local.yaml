@@ -1,0 +1,38 @@
+id: perm-etc-rc-local
+info:
+  name: "/etc/rc.local permissions"
+  author: hardness
+  description: >
+    /etc/rc.local runs as root at boot. If a non-root user can write to it,
+    they get code execution as root on the next restart. The fix only
+    removes permission bits, so a stricter mode is never loosened.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0755 or stricter on /etc/rc.local
+    (chown root:root /etc/rc.local; chmod 0755 /etc/rc.local).
+  references:
+    - "systemd-rc-local-generator(8) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/rc.local"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/rc.local permissions are 0755 or stricter"
+  fail_message: "/etc/rc.local permissions are looser than 0755 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/rc.local"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/rc.local"

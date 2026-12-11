@@ -1,0 +1,65 @@
+id: packages-apt-periodic-update-package-lists
+info:
+  name: "apt refreshes its package lists automatically"
+  author: hardness
+  description: >
+    Security updates cannot be installed if the package index is stale.
+    Enabling the periodic update keeps the lists current so that unattended
+    or manual upgrades can see the latest fixes.
+  severity: medium
+  remediation: >
+    Set 'APT::Periodic::Update-Package-Lists "1";' in a file under
+    /etc/apt/apt.conf.d/.
+  references:
+    - "apt.conf(5) manual page"
+    - "apt-secure(8) manual page"
+  classification:
+    cwe: ["CWE-1104"]
+  tags: [packages, apt, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/apt/apt.conf.d/*"
+  pattern: '(?m)^\s*APT::Periodic::Update-Package-Lists\s+"?[1-9][0-9]*"?\s*;'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "apt refreshes package lists automatically"
+  fail_message: "apt does not refresh package lists automatically"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/apt/apt.conf.d/99-hardness-periodic-update-package-lists"
+  match_pattern: '^\s*APT::Periodic::Update-Package-Lists\s'
+  desired_line: "APT::Periodic::Update-Package-Lists \"1\";"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/apt/apt.conf.d/99-hardness-periodic-update-package-lists"
+  match_pattern: '^\s*APT::Periodic::Update-Package-Lists\s'
+  desired_line: "APT::Periodic::Update-Package-Lists \"1\";"
+
+post_fix_note: "Written to its own drop-in (/etc/apt/apt.conf.d/99-hardness-periodic-update-package-lists), which sorts last so it wins over earlier files."
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "APT::Periodic::Update-Package-Lists \"1\";\n"
+  - name: "extra whitespace and crlf passes"
+    expect: pass
+    content: "// apt\r\n  APT::Periodic::Update-Package-Lists\t\"1\" ;\r\n"
+  - name: "value 7 passes"
+    expect: pass
+    content: "APT::Periodic::Update-Package-Lists \"7\";\n"
+  - name: "opposite value fails"
+    expect: fail
+    content: "APT::Periodic::Update-Package-Lists \"0\";\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "// APT::Periodic::Update-Package-Lists \"1\";\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no apt configuration skips"
+    expect: skip
+    missing: true
+    content: ""

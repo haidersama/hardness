@@ -1,0 +1,71 @@
+id: audit-auditd-max-log-file-action-keep-logs
+info:
+  name: "auditd keeps old logs when a log file fills (max_log_file_action)"
+  author: hardness
+  description: >
+    When a log reaches its size limit, the default action rotates and
+    eventually deletes the oldest records. keep_logs makes auditd rotate
+    without deleting, so evidence is preserved until someone archives it.
+    Watch free disk space when you enable it.
+  severity: medium
+  remediation: >
+    Set 'max_log_file_action = keep_logs' in /etc/audit/auditd.conf and
+    restart auditd.
+  references:
+    - "auditd.conf(5) manual page"
+  classification:
+    cwe: ["CWE-779"]
+  tags: [audit, logging, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/audit/auditd.conf"
+  key: "max_log_file_action"
+  desired: "keep_logs"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "auditd keeps rotated logs"
+  fail_message: "auditd may delete old audit logs (max_log_file_action is not keep_logs)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/audit/auditd.conf"
+  match_pattern: '^\s*max_log_file_action\s*='
+  desired_line: "max_log_file_action = keep_logs"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/audit/auditd.conf"
+  match_pattern: '^\s*max_log_file_action\s*='
+  desired_line: "max_log_file_action = keep_logs"
+  create_if_missing: false
+
+post_fix_note: "Kept logs are never deleted automatically. Make sure they are archived or the disk will eventually fill."
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "max_log_file_action = keep_logs\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  max_log_file_action = keep_logs  # reviewed\r\n"
+  - name: "non-compliant value rotate fails"
+    expect: fail
+    content: "max_log_file_action = rotate\n"
+  - name: "non-compliant value ignore fails"
+    expect: fail
+    content: "max_log_file_action = ignore\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "max_log_file_action = keep_logs\nmax_log_file_action = rotate\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# max_log_file_action = keep_logs\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

@@ -1,0 +1,79 @@
+id: modules-firewire-net-disabled
+info:
+  name: "Kernel module firewire-net cannot be loaded"
+  author: hardness
+  description: >
+    firewire-net is the IP-over-FireWire network driver. Servers almost
+    never need it, and the kernel loads modules on demand, so an
+    unprivileged local user can trigger an unneeded driver simply by
+    requesting the protocol or mounting an image; every extra driver is
+    kernel attack surface. The fix writes its own drop-in
+    (/etc/modprobe.d/hardness-firewire-net.conf); a module already blocked
+    by an 'install firewire-net /bin/false' (or /bin/true) rule in any
+    modprobe.d file passes without changes.
+  severity: low
+  remediation: >
+    Add 'install firewire-net /bin/false' (and optionally 'blacklist
+    firewire-net') to a file in /etc/modprobe.d/, then unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+firewire[-_]net\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "firewire-net is blocked from loading by a modprobe.d install rule"
+  fail_message: "firewire-net can still be loaded (no 'install firewire-net /bin/false' rule in modprobe.d)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-firewire-net.conf"
+  match_pattern: '^\s*install\s+firewire[-_]net\s'
+  desired_line: "install firewire-net /bin/false"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-firewire-net.conf"
+  match_pattern: '^\s*install\s+firewire[-_]net\s'
+  desired_line: "install firewire-net /bin/false"
+
+post_fix_note: "This stops future loads only. If firewire-net is already loaded, unload it with 'modprobe -r firewire-net' or reboot, and refresh the initramfs ('update-initramfs -u' or 'dracut -f') if it is included there."
+
+examples:
+  - name: "false rule passes"
+    expect: pass
+    content: "install firewire-net /bin/false\n"
+  - name: "hyphen and underscore spellings are equivalent"
+    expect: pass
+    content: "install firewire_net /bin/false\n"
+  - name: "legacy true rule passes"
+    expect: pass
+    content: "# hardening\ninstall firewire-net /usr/bin/true\n"
+  - name: "extra whitespace and crlf passes"
+    expect: pass
+    content: "blacklist firewire-net\r\n  install\tfirewire-net  /bin/false  \r\n"
+  - name: "blacklist only fails"
+    expect: fail
+    content: "blacklist firewire-net\n"
+  - name: "different command fails"
+    expect: fail
+    content: "install firewire-net /sbin/modprobe --ignore-install firewire-net\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "# install firewire-net /bin/false\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no modprobe.d files skips"
+    expect: skip
+    missing: true
+    content: ""

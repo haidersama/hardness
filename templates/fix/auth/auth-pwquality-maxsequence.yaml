@@ -1,0 +1,71 @@
+id: auth-pwquality-maxsequence
+info:
+  name: "Passwords may not contain long monotonic sequences (maxsequence)"
+  author: hardness
+  description: >
+    maxsequence limits runs such as 'abcd' or '12345' inside a password. A
+    value of 0 turns the check off. Limiting runs to three characters
+    rejects some of the most common predictable patterns.
+  severity: low
+  remediation: >
+    Set 'maxsequence = 3' in /etc/security/pwquality.conf.
+  references:
+    - "pwquality.conf(5) manual page"
+  classification:
+    cwe: ["CWE-521"]
+  tags: [auth, passwords, pam, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/security/pwquality.conf"
+  key: "maxsequence"
+  op: "between"
+  desired: "1..3"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "pwquality limits monotonic sequences to 3 characters"
+  fail_message: "pwquality does not limit monotonic character sequences (maxsequence is 0 or unset)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/security/pwquality.conf"
+  match_pattern: '^\s*maxsequence\s*='
+  desired_line: "maxsequence = 3"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/security/pwquality.conf"
+  match_pattern: '^\s*maxsequence\s*='
+  desired_line: "maxsequence = 3"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "maxsequence = 3\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  maxsequence = 3  # reviewed\r\n"
+  - name: "compliant value 2 passes"
+    expect: pass
+    content: "maxsequence = 2\n"
+  - name: "non-compliant value 0 fails"
+    expect: fail
+    content: "maxsequence = 0\n"
+  - name: "non-compliant value 9 fails"
+    expect: fail
+    content: "maxsequence = 9\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "maxsequence = 3\nmaxsequence = 0\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# maxsequence = 3\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

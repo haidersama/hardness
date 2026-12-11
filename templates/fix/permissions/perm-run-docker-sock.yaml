@@ -1,0 +1,44 @@
+id: perm-run-docker-sock
+info:
+  name: "/run/docker.sock socket permissions"
+  author: hardness
+  description: >
+    Anyone who can talk to the Docker socket can start a container with the
+    host's filesystem mounted and so become root. The socket must be limited
+    to root and the docker group. Owner root and group root/docker are
+    accepted so the usual distribution defaults pass. The fix only removes
+    permission bits, so a stricter mode is never loosened.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0660 or stricter on /run/docker.sock
+    (chown root:root /run/docker.sock; chmod 0660 /run/docker.sock).
+  references:
+    - "unix(7) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/run/docker.sock"
+  max_mode: "0660"
+  owner: "root"
+  group:
+    - "root"
+    - "docker"
+  if_missing: "skip"
+  pass_message: "/run/docker.sock permissions are 0660 or stricter"
+  fail_message: "/run/docker.sock permissions are looser than 0660 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/run/docker.sock"
+  max_mode: "0660"
+  owner: "root"
+  group:
+    - "root"
+    - "docker"
+
+rollback:
+  type: "file-permission"
+  path: "/run/docker.sock"

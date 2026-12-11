@@ -1,0 +1,42 @@
+id: perm-etc-netplan-50-cloud-init
+info:
+  name: "/etc/netplan/50-cloud-init.yaml permissions"
+  author: hardness
+  description: >
+    Netplan configuration can hold Wi-Fi passwords and tunnel keys, and
+    netplan warns when it is readable by others. A world-readable file leaks
+    them and a writable one lets a local user redirect the machine's
+    networking. The fix only removes permission bits, so a stricter mode is
+    never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0600 or stricter on
+    /etc/netplan/50-cloud-init.yaml (chown root:root
+    /etc/netplan/50-cloud-init.yaml; chmod 0600
+    /etc/netplan/50-cloud-init.yaml).
+  references:
+    - "netplan(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/netplan/50-cloud-init.yaml"
+  max_mode: "0600"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/netplan/50-cloud-init.yaml permissions are 0600 or stricter"
+  fail_message: "/etc/netplan/50-cloud-init.yaml permissions are looser than 0600 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/netplan/50-cloud-init.yaml"
+  max_mode: "0600"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/netplan/50-cloud-init.yaml"

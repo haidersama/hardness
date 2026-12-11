@@ -1,0 +1,40 @@
+id: perm-root-ssh-authorized-keys
+info:
+  name: "/root/.ssh/authorized_keys permissions"
+  author: hardness
+  description: >
+    authorized_keys lists who may log in as root with a key. If another user
+    can write to it, they can add their own key and become root; sshd's
+    StrictModes will also refuse the file if it is writable by others. The
+    fix only removes permission bits, so a stricter mode is never loosened.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0600 or stricter on
+    /root/.ssh/authorized_keys (chown root:root /root/.ssh/authorized_keys;
+    chmod 0600 /root/.ssh/authorized_keys).
+  references:
+    - "sshd(8) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/root/.ssh/authorized_keys"
+  max_mode: "0600"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/root/.ssh/authorized_keys permissions are 0600 or stricter"
+  fail_message: "/root/.ssh/authorized_keys permissions are looser than 0600 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/root/.ssh/authorized_keys"
+  max_mode: "0600"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/root/.ssh/authorized_keys"

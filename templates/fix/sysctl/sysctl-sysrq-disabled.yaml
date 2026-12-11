@@ -1,0 +1,38 @@
+id: sysctl-sysrq-disabled
+info:
+  name: "Magic SysRq key disabled"
+  author: hardness
+  description: >
+    The magic SysRq key gives anyone at the console (or with a virtual
+    console) direct access to kernel actions such as an immediate reboot,
+    killing all processes and remounting disks read-only, without logging
+    in. Disabling it removes that unauthenticated path.
+  severity: low
+  remediation: >
+    Set kernel.sysrq = 0 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "Linux kernel documentation: admin-guide/sysrq"
+    - "Lynis default profile (KRNL-6000)"
+  classification:
+    cwe: ["CWE-306"]
+  tags: [sysctl, kernel, linux]
+
+detect:
+  type: "sysctl"
+  key: "kernel.sysrq"
+  desired: "0"
+  if_missing: "skip"
+  pass_message: "magic SysRq is disabled"
+  fail_message: "magic SysRq is enabled (value is not 0)"
+
+fix:
+  type: "sysctl"
+  key: "kernel.sysrq"
+  desired: "0"
+
+rollback:
+  type: "sysctl"
+  key: "kernel.sysrq"
+  desired: "0"
+
+post_fix_note: "Some distributions set 176 so the console can sync and reboot a hung machine; set it back with 'hardness rollback --last' if you rely on that."

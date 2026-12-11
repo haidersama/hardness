@@ -1,0 +1,42 @@
+id: sysctl-accept-local-disabled
+info:
+  name: "Packets with a local source address are rejected"
+  author: hardness
+  description: >
+    accept_local lets the host accept packets whose source address is one of
+    its own. Attackers use that to spoof the machine's own address and slip
+    past source-address checks. It should stay at 0 unless a special test
+    setup needs it.
+  severity: low
+  remediation: >
+    Set net.ipv4.conf.all.accept_local = 0 and
+    net.ipv4.conf.default.accept_local = 0 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "Linux kernel documentation: networking/ip-sysctl (accept_local)"
+  classification:
+    cwe: ["CWE-290"]
+  tags: [sysctl, network, linux]
+
+detect:
+  type: "sysctl"
+  keys:
+    - "net.ipv4.conf.all.accept_local"
+    - "net.ipv4.conf.default.accept_local"
+  desired: "0"
+  if_missing: "skip"
+  pass_message: "packets claiming a local source address are rejected (all + default)"
+  fail_message: "packets claiming a local source address are accepted"
+
+fix:
+  type: "sysctl"
+  keys:
+    - "net.ipv4.conf.all.accept_local"
+    - "net.ipv4.conf.default.accept_local"
+  desired: "0"
+
+rollback:
+  type: "sysctl"
+  keys:
+    - "net.ipv4.conf.all.accept_local"
+    - "net.ipv4.conf.default.accept_local"
+  desired: "0"

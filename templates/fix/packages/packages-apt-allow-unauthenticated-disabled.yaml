@@ -1,0 +1,62 @@
+id: packages-apt-allow-unauthenticated-disabled
+info:
+  name: "apt refuses unauthenticated packages"
+  author: hardness
+  description: >
+    With AllowUnauthenticated true, apt installs packages whose signatures
+    it cannot verify. Anyone able to tamper with a mirror or a network path
+    can then hand the system malicious software that is installed as root.
+  severity: high
+  remediation: >
+    Set 'APT::Get::AllowUnauthenticated "false";' in a file under
+    /etc/apt/apt.conf.d/.
+  references:
+    - "apt.conf(5) manual page"
+    - "apt-secure(8) manual page"
+  classification:
+    cwe: ["CWE-494"]
+  tags: [packages, apt, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/apt/apt.conf.d/*"
+  pattern: '(?m)^\s*APT::Get::AllowUnauthenticated\s+"?(?:false|0|no)"?\s*;'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "apt explicitly refuses unauthenticated packages"
+  fail_message: "apt does not explicitly refuse unauthenticated packages (setting is missing or true)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/apt/apt.conf.d/99-hardness-allow-unauthenticated-disabled"
+  match_pattern: '^\s*APT::Get::AllowUnauthenticated\s'
+  desired_line: "APT::Get::AllowUnauthenticated \"false\";"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/apt/apt.conf.d/99-hardness-allow-unauthenticated-disabled"
+  match_pattern: '^\s*APT::Get::AllowUnauthenticated\s'
+  desired_line: "APT::Get::AllowUnauthenticated \"false\";"
+
+post_fix_note: "Written to its own drop-in (/etc/apt/apt.conf.d/99-hardness-allow-unauthenticated-disabled), which sorts last so it wins over earlier files."
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "APT::Get::AllowUnauthenticated \"false\";\n"
+  - name: "extra whitespace and crlf passes"
+    expect: pass
+    content: "// apt\r\n  APT::Get::AllowUnauthenticated\t\"false\" ;\r\n"
+  - name: "opposite value fails"
+    expect: fail
+    content: "APT::Get::AllowUnauthenticated \"true\";\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "// APT::Get::AllowUnauthenticated \"false\";\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no apt configuration skips"
+    expect: skip
+    missing: true
+    content: ""

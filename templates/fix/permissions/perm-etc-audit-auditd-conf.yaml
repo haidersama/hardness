@@ -1,0 +1,40 @@
+id: perm-etc-audit-auditd-conf
+info:
+  name: "/etc/audit/auditd.conf permissions"
+  author: hardness
+  description: >
+    auditd.conf controls where audit logs go, how large they get and what
+    happens when the disk fills. A writable file lets an intruder shrink or
+    redirect the audit trail. The fix only removes permission bits, so a
+    stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0640 or stricter on
+    /etc/audit/auditd.conf (chown root:root /etc/audit/auditd.conf; chmod
+    0640 /etc/audit/auditd.conf).
+  references:
+    - "auditd.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/audit/auditd.conf"
+  max_mode: "0640"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/audit/auditd.conf permissions are 0640 or stricter"
+  fail_message: "/etc/audit/auditd.conf permissions are looser than 0640 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/audit/auditd.conf"
+  max_mode: "0640"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/audit/auditd.conf"

@@ -1,0 +1,75 @@
+id: modules-ufs-disabled
+info:
+  name: "Kernel module ufs cannot be loaded"
+  author: hardness
+  description: >
+    ufs is the BSD and Solaris UFS filesystem. Servers almost never need it,
+    and the kernel loads modules on demand, so an unprivileged local user
+    can trigger an unneeded driver simply by requesting the protocol or
+    mounting an image; every extra driver is kernel attack surface. The fix
+    writes its own drop-in (/etc/modprobe.d/hardness-ufs.conf); a module
+    already blocked by an 'install ufs /bin/false' (or /bin/true) rule in
+    any modprobe.d file passes without changes.
+  severity: low
+  remediation: >
+    Add 'install ufs /bin/false' (and optionally 'blacklist ufs') to a file
+    in /etc/modprobe.d/, then unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+ufs\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "ufs is blocked from loading by a modprobe.d install rule"
+  fail_message: "ufs can still be loaded (no 'install ufs /bin/false' rule in modprobe.d)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-ufs.conf"
+  match_pattern: '^\s*install\s+ufs\s'
+  desired_line: "install ufs /bin/false"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-ufs.conf"
+  match_pattern: '^\s*install\s+ufs\s'
+  desired_line: "install ufs /bin/false"
+
+post_fix_note: "This stops future loads only. If ufs is already loaded, unload it with 'modprobe -r ufs' or reboot, and refresh the initramfs ('update-initramfs -u' or 'dracut -f') if it is included there."
+
+examples:
+  - name: "false rule passes"
+    expect: pass
+    content: "install ufs /bin/false\n"
+  - name: "legacy true rule passes"
+    expect: pass
+    content: "# hardening\ninstall ufs /usr/bin/true\n"
+  - name: "extra whitespace and crlf passes"
+    expect: pass
+    content: "blacklist ufs\r\n  install\tufs  /bin/false  \r\n"
+  - name: "blacklist only fails"
+    expect: fail
+    content: "blacklist ufs\n"
+  - name: "different command fails"
+    expect: fail
+    content: "install ufs /sbin/modprobe --ignore-install ufs\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "# install ufs /bin/false\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no modprobe.d files skips"
+    expect: skip
+    missing: true
+    content: ""

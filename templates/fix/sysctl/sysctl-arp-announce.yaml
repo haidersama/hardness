@@ -1,0 +1,44 @@
+id: sysctl-arp-announce
+info:
+  name: "ARP announcements use the best local address"
+  author: hardness
+  description: >
+    With arp_announce at 0 the host may put any of its addresses in outgoing
+    ARP requests, which exposes addresses of other networks and can poison
+    neighbours' ARP caches. Level 2 always uses the address that best
+    matches the target subnet.
+  severity: low
+  remediation: >
+    Set net.ipv4.conf.all.arp_announce = 2 and
+    net.ipv4.conf.default.arp_announce = 2 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "Linux kernel documentation: networking/ip-sysctl (arp_announce)"
+  classification:
+    cwe: ["CWE-200"]
+  tags: [sysctl, network, linux]
+
+detect:
+  type: "sysctl"
+  keys:
+    - "net.ipv4.conf.all.arp_announce"
+    - "net.ipv4.conf.default.arp_announce"
+  op: "ge"
+  desired: "2"
+  if_missing: "skip"
+  pass_message: "ARP announcements use only the best local address (all + default)"
+  fail_message: "ARP announcements may expose any local address"
+
+fix:
+  type: "sysctl"
+  keys:
+    - "net.ipv4.conf.all.arp_announce"
+    - "net.ipv4.conf.default.arp_announce"
+  op: "ge"
+  desired: "2"
+
+rollback:
+  type: "sysctl"
+  keys:
+    - "net.ipv4.conf.all.arp_announce"
+    - "net.ipv4.conf.default.arp_announce"
+  desired: "2"

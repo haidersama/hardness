@@ -1,0 +1,39 @@
+id: perm-etc-audit
+info:
+  name: "/etc/audit directory permissions"
+  author: hardness
+  description: >
+    /etc/audit holds the audit daemon configuration and rules. A writable
+    directory lets an intruder switch auditing off or hide their actions;
+    readable rules also tell them what is being watched. The fix only
+    removes permission bits, so a stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0750 or stricter on /etc/audit
+    (chown root:root /etc/audit; chmod 0750 /etc/audit).
+  references:
+    - "auditd.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/audit"
+  max_mode: "0750"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/audit permissions are 0750 or stricter"
+  fail_message: "/etc/audit permissions are looser than 0750 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/audit"
+  max_mode: "0750"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/audit"

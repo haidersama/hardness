@@ -1,0 +1,39 @@
+id: perm-root-ssh-dir
+info:
+  name: "/root/.ssh directory permissions"
+  author: hardness
+  description: >
+    /root/.ssh holds root's private keys and authorized_keys. A readable or
+    writable directory lets other users steal keys or add their own to log
+    in as root. The fix only removes permission bits, so a stricter mode is
+    never loosened.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0700 or stricter on /root/.ssh
+    (chown root:root /root/.ssh; chmod 0700 /root/.ssh).
+  references:
+    - "sshd(8) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/root/.ssh"
+  max_mode: "0700"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/root/.ssh permissions are 0700 or stricter"
+  fail_message: "/root/.ssh permissions are looser than 0700 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/root/.ssh"
+  max_mode: "0700"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/root/.ssh"

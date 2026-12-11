@@ -1,0 +1,38 @@
+id: perm-var-log-secure
+info:
+  name: "/var/log/secure permissions"
+  author: hardness
+  description: >
+    /var/log/secure is the authentication log on Red Hat style systems and
+    can contain mistyped passwords. It should be readable by root only. The
+    fix only removes permission bits, so a stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0600 or stricter on /var/log/secure
+    (chown root:root /var/log/secure; chmod 0600 /var/log/secure).
+  references:
+    - "rsyslog.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/var/log/secure"
+  max_mode: "0600"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/var/log/secure permissions are 0600 or stricter"
+  fail_message: "/var/log/secure permissions are looser than 0600 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/var/log/secure"
+  max_mode: "0600"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/var/log/secure"
