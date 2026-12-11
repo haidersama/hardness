@@ -127,11 +127,19 @@ func Version(args []string) error {
 	return nil
 }
 
+// Help implements `hardness help` (and running hardness with no command):
+// usage on stdout, then the version status on stderr.
+func Help() {
+	PrintUsage(os.Stdout)
+	printVersionStatus(os.Stderr, stderrColor(false), false)
+}
+
 // UpdateTemplates implements `hardness update-templates`.
 func UpdateTemplates(args []string) error {
 	fs := flag.NewFlagSet("update-templates", flag.ExitOnError)
 	force := fs.Bool("force", false, "reinstall the latest template release even if it is not newer")
 	check := fs.Bool("check", false, "only report whether newer templates exist; don't install")
+	noUpdateCheck := registerUpdateCheckFlag(fs)
 	var noColor bool
 	bindColorFlag(fs, &noColor)
 	fs.Usage = func() {
@@ -157,9 +165,10 @@ otherwise). The previous set is kept next to it with a .prev suffix.`)
 	}
 
 	if *check {
-		printVersionStatusWith(os.Stdout, report.UseColor(noColor), false, true)
+		printVersionStatusWith(os.Stdout, report.UseColor(noColor), *noUpdateCheck, true)
 		return nil
 	}
+	printVersionStatus(os.Stderr, color, *noUpdateCheck)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
