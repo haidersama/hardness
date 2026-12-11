@@ -18,6 +18,7 @@ func runLint(cmdName string, args []string) error {
 	tf.registerPaths(fs)
 	strictFlag := fs.Bool("strict", false, "treat lint warnings as errors")
 	silentFlag := fs.Bool("silent", false, "suppress per-template valid output")
+	noUpdateCheck := registerUpdateCheckFlag(fs)
 
 	fs.Usage = func() {
 		fmt.Fprintf(os.Stderr, `usage: hardness %s [flags]
@@ -33,6 +34,10 @@ and inline examples: self-tests.
 	}
 	if err := rejectExtraArgs(fs); err != nil {
 		return err
+	}
+
+	if !*silentFlag {
+		printVersionStatus(os.Stderr, stderrColor(false), *noUpdateCheck)
 	}
 
 	set, err := tf.loadSet()

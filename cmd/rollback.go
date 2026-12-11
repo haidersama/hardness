@@ -22,6 +22,7 @@ func Rollback(args []string) error {
 	idFlag := fs.String("id", "", "comma-separated template IDs to roll back (default: every template in the run)")
 	dataDirFlag := fs.String("data-dir", "", "override where run manifests are stored")
 	forceFlag := fs.Bool("force", false, "overwrite target files even if they changed since the fix was applied")
+	noUpdateCheck := registerUpdateCheckFlag(fs)
 
 	fs.Usage = func() {
 		fmt.Fprintln(os.Stderr, `usage: hardness rollback (--run <id> | --last) [--id <template-id>,...] [flags]
@@ -36,6 +37,8 @@ recorded at fix time. Rolls back in reverse order of application.`)
 	if err := rejectExtraArgs(fs); err != nil {
 		return err
 	}
+
+	printVersionStatus(os.Stderr, stderrColor(false), *noUpdateCheck)
 
 	if *runFlag == "" && !*lastFlag {
 		return fmt.Errorf("specify --run <run-id> or --last (see 'hardness rollback -h')")

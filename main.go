@@ -15,12 +15,12 @@ import (
 var version = "0.1.0"
 
 func main() {
+	cmd.SetVersion(version)
 	if len(os.Args) < 2 {
-		cmd.PrintUsage(os.Stdout)
+		cmd.Help()
 		os.Exit(1)
 	}
 
-	cmd.SetVersion(version)
 	sub := os.Args[1]
 	args := os.Args[2:]
 
@@ -45,7 +45,7 @@ func main() {
 	case "version", "-v", "--version":
 		err = cmd.Version(args)
 	case "help", "-h", "--help":
-		cmd.PrintUsage(os.Stdout)
+		cmd.Help()
 	default:
 		fmt.Fprintf(os.Stderr, "hardness: unknown command %q\n\n", sub)
 		cmd.PrintUsage(os.Stderr)
