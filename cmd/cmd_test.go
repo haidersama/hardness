@@ -370,3 +370,59 @@ func TestFix_HighRiskRequiresExplicitFlag(t *testing.T) {
 		t.Fatalf("expected riskTarget restored after rollback, got %q", gotRisk)
 	}
 }
+
+func TestAudit_HTMLReport(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "conf")
+	os.WriteFile(target, []byte("wrong\n"), 0644)
+
+	tmpl := filepath.Join(dir, "fail.yaml")
+	os.WriteFile(tmpl, []byte(`
+id: fail-html
+info:
+  name: failing html check
+  severity: high
+  remediation: put the expected value in the file
+detect:
+  type: file-grep
+  path: `+target+`
+  pattern: 'expected'
+`), 0644)
+
+	out := filepath.Join(dir, "report.html")
+	// A stale file at the target must be replaced, and a failing check must
+	// still exit 1 even though the report was written.
+	os.WriteFile(out, []byte("old"), 0644)
+	err := Audit([]string{"-t", tmpl, "--no-update-check", "--silent", "--html", out})
+	var exitErr ExitError
+	if !errors.As(err, &exitErr) || exitErr.Code != 1 {
+		t.Fatalf("Audit --html with a failing check expected ExitError{1}, got %v", err)
+	}
+
+	data, readErr := os.ReadFile(out)
+	if readErr != nil {
+		t.Fatalf("report not written: %v", readErr)
+	}
+	html := string(data)
+	for _, want := range []string{"<!DOCTYPE html>", "fail-html", "failing html check", "put the expected value in the file"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("report missing %q", want)
+		}
+	}
+	if info, _ := os.Stat(out); info != nil && info.Mode().Perm() != 0600 {
+		t.Errorf("report mode = %v, want 0600", info.Mode().Perm())
+	}
+
+	// No temp files may be left next to the report.
+	left, _ := filepath.Glob(filepath.Join(dir, ".hardness-report-*"))
+	if len(left) != 0 {
+		t.Errorf("leftover temp files: %v", left)
+	}
+
+	// An unwritable destination is reported as an error, not swallowed.
+	bad := filepath.Join(dir, "no-such-dir", "report.html")
+	if err := Audit([]string{"-t", tmpl, "--no-update-check", "--silent", "--html", bad}); err == nil ||
+		errors.As(err, &exitErr) {
+		t.Fatalf("expected a write error for an unwritable path, got %v", err)
+	}
+}
