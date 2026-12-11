@@ -18,14 +18,15 @@ USAGE:
   hardness <command> [flags]
 
 COMMANDS:
-  audit       Run template detect checks against the system (read-only)
-  fix         Apply fixes from templates/fix (safe by default: confirms + backs up)
-  rollback    Undo a previous fix run
-  list        List loaded templates (from templates/audit and templates/fix)
-  lint        Validate templates, action params, metadata, and inline examples
-  banner      Preview hardness's logo / forge animation
-  version     Print the version
-  help        Show this help
+  audit             Run template detect checks against the system (read-only)
+  fix               Apply fixes from templates/fix (safe by default: confirms + backs up)
+  rollback          Undo a previous fix run
+  list              List loaded templates (from templates/audit and templates/fix)
+  lint              Validate templates, action params, metadata, and inline examples
+  banner            Preview hardness's logo / forge animation
+  update-templates  Download and install the newest official templates
+  version           Print the hardness and template versions and check for updates
+  help              Show this help
 
 Run 'hardness <command> -h' for flags specific to that command.
 
@@ -40,6 +41,7 @@ EXAMPLES:
   hardness rollback --last                          # undo the most recent fix run
   hardness lint --strict                            # strict check + run template examples
   hardness lint -t ./my-templates                   # lint custom templates before use
+  sudo hardness update-templates                    # install the newest official templates
 `
 
 func PrintUsage(w io.Writer) {

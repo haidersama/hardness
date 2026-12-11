@@ -22,6 +22,7 @@ func Audit(args []string) error {
 	silentFlag := fs.Bool("silent", false, "only print failing/errored checks and omit the summary")
 	verboseFlag := fs.Bool("verbose", false, "print technical detail lines under each check")
 	noBannerFlag := fs.Bool("no-banner", false, "skip printing the startup banner")
+	noUpdateCheck := registerUpdateCheckFlag(fs)
 	var noColor bool
 	bindColorFlag(fs, &noColor)
 
@@ -45,6 +46,9 @@ templates/fix) and reports pass/fail/skip. Never modifies the system.`)
 	}
 
 	banner.PrintInteractive(os.Stdout, report.UseColor(noColor), *silentFlag || *noBannerFlag || *jsonFlag || *jsonlFlag)
+	if !*silentFlag && !*jsonFlag && !*jsonlFlag {
+		printVersionStatus(os.Stderr, stderrColor(noColor), *noUpdateCheck)
+	}
 
 	results := engine.RunAudit(filtered)
 

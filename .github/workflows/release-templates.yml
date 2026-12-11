@@ -1,0 +1,75 @@
+name: Release Templates
+
+# Publishes the official template set on its own, so new checks reach users
+# through `hardness update-templates` without a new binary release.
+#
+#   1. Bump templates/VERSION (e.g. 1.1.0) and merge it.
+#   2. git tag templates-v1.1.0 && git push origin templates-v1.1.0
+
+on:
+  push:
+    tags:
+      - "templates-v*"
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache: true
+
+      - name: Check tag matches templates/VERSION
+        id: meta
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#templates-v}"
+          FILE_VERSION="$(tr -d '[:space:]' < templates/VERSION)"
+          if [ "${VERSION}" != "${FILE_VERSION}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match templates/VERSION (${FILE_VERSION})"
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          if [[ "${VERSION}" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Lint templates
+        run: |
+          go build -mod=vendor -o hardness .
+          ./hardness lint --strict -t ./templates
+
+      - name: Package templates
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          ARCHIVE="hardness-templates-${VERSION}.tar.gz"
+          tar --sort=name --owner=0 --group=0 --numeric-owner --mode='u=rwX,go=rX' \
+            -C templates -czf "dist/${ARCHIVE}" VERSION audit fix
+          cd dist
+          sha256sum "${ARCHIVE}" > checksums.txt
+          sha256sum -c checksums.txt
+          tar -tzf "${ARCHIVE}" | head -20
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Templates ${{ steps.meta.outputs.version }}
+          files: |
+            dist/hardness-templates-*.tar.gz
+            dist/checksums.txt
+          prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
+          make_latest: false
+          generate_release_notes: true

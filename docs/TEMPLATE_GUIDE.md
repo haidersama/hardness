@@ -60,6 +60,7 @@ This guide defines the authoring standard for all templates under `templates/` a
 
 12. **Pre-merge checklist.**
     - `./hardness lint --strict` passes with `0` errors and `0` warnings.
+    - `templates/VERSION` is bumped (patch: fixes to existing templates; minor: new templates; major: changes that need a newer `hardness` binary). Publish with a `templates-vX.Y.Z` tag.
     - `go test -race ./...` is green.
     - Fix then rollback is tested on a real Linux container/VM (byte-identical restore).
     - `hardness audit` on a machine lacking the target component reports `SKIP`, not `ERROR`.

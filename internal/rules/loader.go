@@ -12,6 +12,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/haidersama/hardness/internal/tmplstore"
 	"github.com/haidersama/hardness/templates"
 )
 
@@ -60,8 +61,10 @@ func Load(extraDirs []string) (*Set, error) {
 //   - When templatePaths is non-empty (-t / --templates), only those files
 //     or directories are loaded (plus any extraDirs), allowing users to run
 //     or validate a targeted set of templates without colliding with built-ins.
-//   - When templatePaths is empty, the embedded built-in templates (audit/
-//     and fix/) are loaded, followed by any extraDirs.
+//   - When templatePaths is empty, the official templates (audit/ and fix/)
+//     are loaded, followed by any extraDirs. The official set is the one
+//     embedded in the binary, or a newer set installed by
+//     `hardness update-templates` (see tmplstore.Active).
 func LoadTemplates(templatePaths []string, extraDirs []string) (*Set, error) {
 	s := &Set{rules: make(map[string]LoadedRule)}
 
@@ -72,8 +75,13 @@ func LoadTemplates(templatePaths []string, extraDirs []string) (*Set, error) {
 			}
 		}
 	} else {
-		if err := s.loadBuiltin(); err != nil {
-			return nil, fmt.Errorf("loading built-in templates: %w", err)
+		src := tmplstore.Active()
+		if src.Embedded() {
+			if err := s.loadBuiltin(); err != nil {
+				return nil, fmt.Errorf("loading built-in templates: %w", err)
+			}
+		} else if err := s.loadOfficialDir(src.Dir); err != nil {
+			return nil, fmt.Errorf("loading updated templates from %s (remove it to fall back to the built-in set): %w", src.Dir, err)
 		}
 	}
 
@@ -87,19 +95,33 @@ func LoadTemplates(templatePaths []string, extraDirs []string) (*Set, error) {
 }
 
 func (s *Set) loadBuiltin() error {
-	return fs.WalkDir(templates.FS, ".", func(p string, d fs.DirEntry, err error) error {
+	return s.loadFS(templates.FS, "builtin:")
+}
+
+// UpdatedSourcePrefix marks templates loaded from a set installed by
+// `hardness update-templates`, like "builtin:" marks embedded ones.
+const UpdatedSourcePrefix = "updated:"
+
+// loadOfficialDir loads an installed official template set. Its templates are
+// maintainer-authored, so they keep TrustBuiltin.
+func (s *Set) loadOfficialDir(dir string) error {
+	return s.loadFS(os.DirFS(dir), UpdatedSourcePrefix)
+}
+
+func (s *Set) loadFS(fsys fs.FS, sourcePrefix string) error {
+	return fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() || !isYAML(d.Name()) {
 			return nil
 		}
-		data, err := fs.ReadFile(templates.FS, p)
+		data, err := fs.ReadFile(fsys, p)
 		if err != nil {
 			return err
 		}
 		expectedCat := categoryFromSegments(strings.Split(p, "/"))
-		return s.addFromBytes(data, "builtin:"+p, TrustBuiltin, expectedCat)
+		return s.addFromBytes(data, sourcePrefix+p, TrustBuiltin, expectedCat)
 	})
 }
 

@@ -119,6 +119,26 @@ hardness list                         # list all checks
 
 ---
 
+## Staying up to date
+
+`hardness` and its checks (templates) have separate version numbers. Each time you run it, it tells you whether both are current:
+
+```text
+[INF] hardness version 0.2.0 (up to date)
+[WRN] templates version 1.0.0 is outdated: 1.1.0 is available, run 'sudo hardness update-templates'
+```
+
+New checks are published on their own, so you can get them without reinstalling the tool:
+
+```bash
+sudo hardness update-templates     # download, verify and install the newest checks
+hardness version                   # show both versions
+```
+
+Downloads are verified (SHA-256) and every check is validated before it is used. The version check takes at most 1.5 seconds, is cached for a day, and stays quiet when the server is offline. Turn it off with `--no-update-check` or `HARDNESS_NO_UPDATE_CHECK=1`.
+
+---
+
 ## Learn more
 
 - [Technical reference](docs/REFERENCE.md): safety design, all 123 checks, every command-line flag, architecture and testing

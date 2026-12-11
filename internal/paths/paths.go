@@ -34,3 +34,18 @@ func RunsDir(dataDir string) string {
 func EnsureDir(dir string) error {
 	return os.MkdirAll(dir, 0700)
 }
+
+// TemplatesDir is where `hardness update-templates` installs downloaded
+// official templates. HARDNESS_TEMPLATES_DIR overrides it (used by tests and
+// by admins who keep templates on a different volume).
+func TemplatesDir() string {
+	if d := os.Getenv("HARDNESS_TEMPLATES_DIR"); d != "" {
+		return d
+	}
+	return filepath.Join(DataDir(""), "templates")
+}
+
+// UpdateCacheFile stores the result of the last online version check.
+func UpdateCacheFile() string {
+	return filepath.Join(DataDir(""), "update-check.json")
+}

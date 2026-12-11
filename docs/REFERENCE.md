@@ -32,7 +32,7 @@ The [README](../README.md) covers what `hardness` is and how to use it. This pag
 ```text
 hardness/
 ├── main.go                     CLI dispatcher & exit-code handling
-├── cmd/                        audit, fix, rollback, list, lint (validate alias), banner
+├── cmd/                        audit, fix, rollback, list, lint (validate alias), banner, version, update-templates
 ├── templates/                  embedded into binary via templates/embed.go
 │   ├── audit/                  read-only templates (detect only; fix disallowed)
 │   └── fix/                    remediation templates (detect + fix + rollback)
@@ -45,7 +45,10 @@ hardness/
 │   ├── backup/                 collision-free JSON run manifests & revert tracking
 │   ├── report/                 human, JSON, and Nuclei-style JSONL formatters
 │   ├── banner/                 static logo + terminal forge animation (TTY-safe)
-│   └── paths/                  root (/var/lib/hardness) vs user (~/.local/share/hardness) state
+│   ├── paths/                  root (/var/lib/hardness) vs user (~/.local/share/hardness) state
+│   ├── semver/                 version parsing & comparison
+│   ├── tmplstore/              picks built-in vs updated template set (templates/VERSION)
+│   └── update/                 GitHub version check + verified template installer
 ├── docs/
 │   ├── TEMPLATE_GUIDE.md       12-rule template authoring standard + backlog
 │   └── DECISIONS.md            architectural decision records
@@ -233,6 +236,27 @@ examples:
 | `hardness list` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--id`, `--category`/`--type`, `-tl`, `--json`, `--jsonl`, `--no-banner`, `-nc` |
 | `hardness lint` | `-t`/`--templates`, `--rules-dir`, `--strict`, `--silent` *(alias: `hardness validate`)* |
 | `hardness banner` | `-nc`/`--no-color` |
+| `hardness update-templates` | `--check`, `--force`, `-nc` |
+| `hardness version` | `--no-update-check`, `-nc` |
+
+`audit`, `fix` and `list` also accept `--no-update-check`.
+
+---
+
+## Versions & Updates
+
+* **Two version numbers.** The binary's version is set at build time (`-X main.version=...`). The template set's version lives in [templates/VERSION](../templates/VERSION).
+* **Startup status.** `audit`, `fix`, `list` and `version` print one line for each version to **stderr**: `up to date`, `outdated` (with how to update), `newer than the latest release` (development builds), or `could not check`. Nothing is printed with `--json`, `--jsonl` or `--silent`, so machine output and pipes stay clean.
+* **How the check works.** One request to the GitHub releases API, with a 1.5 s timeout. The answer is cached for 24 hours (1 hour after a failure) in `update-check.json` under the data directory (`/var/lib/hardness` as root, `~/.local/share/hardness` otherwise). Stable versions are only compared with stable releases. Opt out with `--no-update-check` or `HARDNESS_NO_UPDATE_CHECK=1`.
+* **Template releases.** Tags `templates-vX.Y.Z` publish `hardness-templates-X.Y.Z.tar.gz` and `checksums.txt` ([release-templates.yml](../.github/workflows/release-templates.yml)). Tool releases keep using `vX.Y.Z` tags.
+* **`hardness update-templates`.** Downloads the newest template release and checks it in this order:
+  1. Verifies the SHA-256 checksum.
+  2. Extracts only `VERSION` plus `*.yaml` under `audit/` and `fix/`. Links, absolute paths and `..` abort the install.
+  3. Checks that `VERSION` matches the release.
+  4. Runs the full linter, including every template's `examples:`.
+
+  Only then does it swap the set into the templates directory (`/var/lib/hardness/templates` as root), keeping the previous set in `templates.prev`. If the new templates use an action this binary doesn't know, the lint step fails and nothing is installed, so upgrade the tool first.
+* **Which templates run.** The installed set is used only when its version is newer than the set built into the binary, so upgrading the binary never leaves you on older downloaded templates. As root, an installed set that is a symlink or writable by group/others is ignored with a warning. `HARDNESS_TEMPLATES_DIR` overrides the location.
 
 ---
 
