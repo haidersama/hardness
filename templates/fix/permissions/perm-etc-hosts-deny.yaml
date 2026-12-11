@@ -1,0 +1,39 @@
+id: perm-etc-hosts-deny
+info:
+  name: "/etc/hosts.deny permissions"
+  author: hardness
+  description: >
+    hosts.deny lists the clients that TCP-wrapped services refuse. A
+    writable file lets a local user remove the deny rules that protect a
+    service. The fix only removes permission bits, so a stricter mode is
+    never loosened.
+  severity: low
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on /etc/hosts.deny
+    (chown root:root /etc/hosts.deny; chmod 0644 /etc/hosts.deny).
+  references:
+    - "hosts_access(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/hosts.deny"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/hosts.deny permissions are 0644 or stricter"
+  fail_message: "/etc/hosts.deny permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/hosts.deny"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/hosts.deny"

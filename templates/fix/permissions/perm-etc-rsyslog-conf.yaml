@@ -1,0 +1,39 @@
+id: perm-etc-rsyslog-conf
+info:
+  name: "/etc/rsyslog.conf permissions"
+  author: hardness
+  description: >
+    rsyslog.conf decides which messages are kept and where they are sent. A
+    writable file lets a local user stop logging or send logs elsewhere. The
+    fix only removes permission bits, so a stricter mode is never loosened.
+  severity: low
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on
+    /etc/rsyslog.conf (chown root:root /etc/rsyslog.conf; chmod 0644
+    /etc/rsyslog.conf).
+  references:
+    - "rsyslog.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/rsyslog.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/rsyslog.conf permissions are 0644 or stricter"
+  fail_message: "/etc/rsyslog.conf permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/rsyslog.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/rsyslog.conf"

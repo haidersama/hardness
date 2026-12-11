@@ -24,6 +24,7 @@ Needs root, util-linux `unshare`, PyYAML, and (for the ssh templates) sshd.
 import argparse
 import concurrent.futures
 import fcntl
+import glob as globmod
 import hashlib
 import json
 import os
@@ -63,6 +64,28 @@ def new_ids_since(repo, ref):
     return sorted(ids)
 
 
+STAGE = None
+
+
+def stage(binary, path):
+    """Copy the script, the binary and the template into a root-owned 0755
+    directory. A child running as root of a fresh user namespace sees the
+    caller's own files (for example under /home/runner) as owned by an
+    unmapped uid and cannot read them through a 0750 home directory."""
+    global STAGE
+    if STAGE is None:
+        STAGE = tempfile.mkdtemp(prefix="e2e-stage-")
+        os.chmod(STAGE, 0o755)
+        shutil.copy(SCRIPT, os.path.join(STAGE, "e2e.py"))
+        shutil.copy(binary, os.path.join(STAGE, "hardness"))
+        os.chmod(os.path.join(STAGE, "e2e.py"), 0o644)
+        os.chmod(os.path.join(STAGE, "hardness"), 0o755)
+    tcopy = os.path.join(STAGE, os.path.basename(path))
+    shutil.copy(path, tcopy)
+    os.chmod(tcopy, 0o644)
+    return os.path.join(STAGE, "e2e.py"), os.path.join(STAGE, "hardness"), tcopy
+
+
 def cleanup(base):
     """Remove a finished case's temp dir. Safe only because its mounts lived in
     the child's private mount namespace, which no longer exists; refuse if the
@@ -80,10 +103,11 @@ def run_child(binary, tid, path, variant):
     # user.* sysctls are per user namespace and need CAP_SYS_RESOURCE; some
     # sandboxes drop that capability, so those templates run as root of a fresh
     # user namespace instead (the sysctl they change then belongs to it).
+    script, binary, path = stage(binary, path)
     t = yaml.safe_load(open(path))
     keys = t["detect"].get("keys") or [t["detect"].get("key", "")]
     userns = t["detect"]["type"] == "sysctl" and all(k.startswith("user.") for k in keys)
-    cmd = ["unshare"] + (["-U", "-r"] if userns else []) + ["-m", "-n", sys.executable, "-I", SCRIPT, "--child", "--bin", binary,
+    cmd = ["unshare"] + (["-U", "-r"] if userns else []) + ["-m", "-n", sys.executable, "-I", script, "--child", "--bin", binary,
            "--file", path, "--variant", variant] + (["--userns"] if userns else [])
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
     for line in p.stdout.splitlines()[::-1]:
@@ -159,6 +183,8 @@ def main():
         print(f"FAILING templates: {', '.join(bad)}")
     if a.report:
         json.dump(sorted(results, key=lambda r: (r["id"], r["variant"])), open(a.report, "w"), indent=1)
+    if STAGE:
+        shutil.rmtree(STAGE, ignore_errors=True)
     sys.exit(1 if bad else 0)
 
 
@@ -181,11 +207,14 @@ def variants(t):
     d = t["detect"]
     typ = d["type"]
     if typ == "file-permission":
-        return ["mode-too-open", "wrong-owner", "stricter-ok", "path-missing"]
-    if typ in ("config-value", "file-grep", "ssh-directive"):
+        return ["mode-too-open", "wrong-owner", "stricter-ok", "path-missing", "baseline"]
+    if typ in ("config-value", "file-grep", "ssh-directive", "file-set-line"):
         vs = [f"fail-example-{i}" for i, _ in enumerate(fail_examples(t))]
         if typ == "config-value":
             vs.append("path-missing")
+        # "baseline" = no fixture at all: run on the files the host image ships
+        # with (real section headers, comments, real sshd_config, ...)
+        vs.append("baseline")
         return vs
     if typ == "sysctl":
         return ["sysctl"]
@@ -372,6 +401,21 @@ class Case:
         d = self.t["detect"]
         typ = d["type"]
         v = self.variant
+        if typ == "ssh-directive":
+            # sshd -t (run by the fix) needs host keys and its privsep directory
+            os.makedirs("/etc/ssh", exist_ok=True)
+            os.makedirs("/run/sshd", exist_ok=True)
+            subprocess.run(["ssh-keygen", "-A"], capture_output=True)
+        if v == "baseline":
+            # Real files of the host image. A host that ships without the
+            # directory the fix writes into (for example /etc/modprobe.d in a
+            # minimal image) is a known limitation: file-set-line does not
+            # create parent directories, and the fix aborts with an error
+            # before changing anything.
+            fx = self.t.get("fix") or {}
+            if fx.get("path"):
+                os.makedirs(os.path.dirname(fx["path"]), exist_ok=True)
+            return "auto"
         if typ == "file-permission":
             path = d["path"]
             kind = kind_of(self.t)
@@ -392,7 +436,7 @@ class Case:
             if v == "stricter-ok":
                 self.make_perm_target(path, kind, 0o000 if kind != "file" else 0o400 & maxm)
                 return "pass"
-        if typ == "config-value":
+        if typ in ("config-value", "file-set-line"):
             path = d["path"]
             if not self.safe(path):
                 raise RuntimeError(f"path outside sandboxed trees: {path}")
@@ -407,6 +451,12 @@ class Case:
         if typ == "file-grep":
             ex = fail_examples(self.t)[int(v.rsplit("-", 1)[1])]
             glob = d["path"]
+            # the fixture must describe a host where NO file complies: remove the
+            # files the image ships with that the detect step would read
+            for pat in [glob] + list(d.get("extra_paths", [])):
+                for old in globmod.glob(pat):
+                    if self.safe(old) and os.path.isfile(old):
+                        os.unlink(old)
             base = os.path.basename(glob)
             fname = base.replace("*", "00-e2e") if "*" in base else base
             path = os.path.join(os.path.dirname(glob), fname)
@@ -419,9 +469,6 @@ class Case:
             return "fail"
         if typ == "ssh-directive":
             ex = fail_examples(self.t)[int(v.rsplit("-", 1)[1])]
-            os.makedirs("/etc/ssh", exist_ok=True)
-            os.makedirs("/run/sshd", exist_ok=True)
-            subprocess.run(["ssh-keygen", "-A"], capture_output=True)
             self.write("/etc/ssh/sshd_config", ex["content"])
             return "fail"
         if typ == "sysctl":
@@ -457,6 +504,11 @@ class Case:
             sys0 = self.sysctl_read() if self.t["detect"]["type"] == "sysctl" else None
 
             got = self.audit()
+            if expect == "auto":
+                if got not in ("fail", "pass", "skip"):
+                    self.problems.append(f"baseline audit gave {got}")
+                    return res
+                expect = got
             if got != expect:
                 self.problems.append(f"fixture: audit gave {got}, expected {expect}")
                 return res
