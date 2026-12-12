@@ -150,26 +150,36 @@ func fileSetLineFix(p Params, dryRun bool) FixResult {
 	newContent := joinLines(newLines)
 
 	if dryRun {
-		return FixResult{
-			Changed: true,
-			Message: fmt.Sprintf("would set %q in %s (commenting out %d conflicting line(s))", desired, path, len(matches)),
+		msg := fmt.Sprintf("would set %q in %s (commenting out %d conflicting line(s))", desired, path, len(matches))
+		if !snap.Existed {
+			if _, derr := os.Stat(filepath.Dir(path)); os.IsNotExist(derr) {
+				msg = fmt.Sprintf("would create %s and set %q in %s", filepath.Dir(path), desired, path)
+			}
 		}
+		return FixResult{Changed: true, Message: msg}
 	}
 
 	mode := os.FileMode(0644)
 	if snap.Existed {
 		mode = os.FileMode(snap.Mode)
+	} else {
+		created, err := ensureParentDir(path)
+		if err != nil {
+			return FixResult{Message: fmt.Sprintf("preparing %s: %v", path, err)}
+		}
+		snap.CreatedDirs = created
 	}
 	if err := atomicWrite(path, []byte(newContent), mode); err != nil {
+		removeCreatedDirs(snap.CreatedDirs)
 		return FixResult{Message: fmt.Sprintf("writing %s: %v", path, err)}
 	}
 	snap.AfterSHA = sha([]byte(newContent))
 
-	return FixResult{
-		Changed: true,
-		Message: fmt.Sprintf("set %q in %s", desired, path),
-		Backup:  snapBackup("file-set-line", []fileSnap{snap}),
+	msg := fmt.Sprintf("set %q in %s", desired, path)
+	if len(snap.CreatedDirs) > 0 {
+		msg += fmt.Sprintf(" (created %s)", strings.Join(snap.CreatedDirs, ", "))
 	}
+	return FixResult{Changed: true, Message: msg, Backup: snapBackup("file-set-line", []fileSnap{snap})}
 }
 
 func fileSetLineRollback(p Params, b Backup, force bool) error {

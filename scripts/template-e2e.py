@@ -416,14 +416,9 @@ class Case:
             os.makedirs("/run/sshd", exist_ok=True)
             subprocess.run(["ssh-keygen", "-A"], capture_output=True)
         if v == "baseline":
-            # Real files of the host image. A host that ships without the
-            # directory the fix writes into (for example /etc/modprobe.d in a
-            # minimal image) is a known limitation: file-set-line does not
-            # create parent directories, and the fix aborts with an error
-            # before changing anything.
-            fx = self.t.get("fix") or {}
-            if fx.get("path"):
-                os.makedirs(os.path.dirname(fx["path"]), exist_ok=True)
+            # Real files of the host image, with nothing created for the test.
+            # A fix whose directory is missing creates it (one level) and the
+            # rollback removes it again; the snapshot diff checks both.
             return "auto"
         if typ == "file-permission":
             path = d["path"]

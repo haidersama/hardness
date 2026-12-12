@@ -63,6 +63,10 @@ type fileSnap struct {
 	Content  []byte `json:"content"` // base64 in JSON; safe for any bytes
 	Mode     uint32 `json:"mode"`
 	AfterSHA string `json:"after_sha"`
+	// CreatedDirs lists directories the fix had to create to write this file,
+	// so rollback can remove them again. Backups made before this field
+	// existed simply have none.
+	CreatedDirs []string `json:"created_dirs,omitempty"`
 }
 
 func takeSnap(path string) (fileSnap, error) {
@@ -78,6 +82,46 @@ func takeSnap(path string) (fileSnap, error) {
 		return fileSnap{}, err
 	}
 	return fileSnap{Path: path, Existed: true, Content: data, Mode: uint32(st.Mode().Perm())}, nil
+}
+
+// ensureParentDir makes sure the directory that will hold path exists, creating
+// at most that one directory (mode 0755). A missing grandparent is an error:
+// it means the component the file belongs to is not installed, and a typo in a
+// template path must not grow a directory tree. It returns the directories it
+// created so a rollback can remove them.
+func ensureParentDir(path string) ([]string, error) {
+	dir := filepath.Dir(path)
+	st, err := os.Stat(dir)
+	if err == nil {
+		if !st.IsDir() {
+			return nil, fmt.Errorf("%s exists but is not a directory", dir)
+		}
+		return nil, nil
+	}
+	if !os.IsNotExist(err) {
+		return nil, err
+	}
+	if pst, perr := os.Stat(filepath.Dir(dir)); perr != nil || !pst.IsDir() {
+		return nil, fmt.Errorf("directory %s does not exist and neither does its parent", dir)
+	}
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		return nil, err
+	}
+	// Mkdir honours the umask; the directory is meant to be 0755 regardless.
+	if err := os.Chmod(dir, 0o755); err != nil {
+		os.Remove(dir)
+		return nil, err
+	}
+	return []string{dir}, nil
+}
+
+// removeCreatedDirs removes directories a fix created, deepest first. A
+// directory that is no longer empty is left alone: something else lives there
+// now, and rolling back must never delete data it did not write.
+func removeCreatedDirs(dirs []string) {
+	for i := len(dirs) - 1; i >= 0; i-- {
+		os.Remove(dirs[i]) // fails on a non-empty directory, which is the point
+	}
 }
 
 func snapBackup(actionType string, snaps []fileSnap) *Backup {
@@ -129,6 +173,7 @@ func restoreSnaps(snaps []fileSnap, force bool) error {
 			if err := os.Remove(s.Path); err != nil && !os.IsNotExist(err) {
 				return fmt.Errorf("removing %s: %w", s.Path, err)
 			}
+			removeCreatedDirs(s.CreatedDirs)
 			continue
 		}
 		if err := atomicWrite(s.Path, s.Content, os.FileMode(s.Mode)); err != nil {
