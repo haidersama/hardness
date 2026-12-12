@@ -102,20 +102,23 @@ jobs:
       - name: Build .deb and .rpm packages
         env:
           VERSION: ${{ steps.meta.outputs.version }}
-          GOARCH: ${{ matrix.goarch }}
+          # Not GOARCH: nfpm runs on the runner, so it must be built for the
+          # runner's own architecture. With GOARCH=arm64, go install puts an
+          # arm64 binary in bin/linux_arm64/ instead of bin/.
+          TARGET_ARCH: ${{ matrix.goarch }}
           # nfpm needs a newer Go than the project's minimum; let Go fetch it.
           GOTOOLCHAIN: auto
         run: |
           set -euo pipefail
           go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.1
           export HARDNESS_VERSION="${VERSION}"
-          export HARDNESS_ARCH="${GOARCH}"
-          cp "dist/hardness_${VERSION}_linux_${GOARCH}/hardness" dist/hardness
+          export HARDNESS_ARCH="${TARGET_ARCH}"
+          cp "dist/hardness_${VERSION}_linux_${TARGET_ARCH}/hardness" dist/hardness
           # Name the files like the tarballs: GitHub may rename assets with the
           # '~' that nfpm's default Debian-style names contain.
           for format in deb rpm; do
             "$(go env GOPATH)/bin/nfpm" package -f packaging/nfpm.yaml -p "${format}" \
-              -t "dist/hardness_${VERSION}_linux_${GOARCH}.${format}"
+              -t "dist/hardness_${VERSION}_linux_${TARGET_ARCH}.${format}"
           done
           ls -l dist/*.deb dist/*.rpm
 
