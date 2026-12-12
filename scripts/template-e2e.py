@@ -34,6 +34,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 
 import yaml
 
@@ -65,6 +66,8 @@ def new_ids_since(repo, ref):
 
 
 STAGE = None
+STAGED = {}
+STAGE_LOCK = threading.Lock()
 
 
 def stage(binary, path):
@@ -73,16 +76,22 @@ def stage(binary, path):
     caller's own files (for example under /home/runner) as owned by an
     unmapped uid and cannot read them through a 0750 home directory."""
     global STAGE
-    if STAGE is None:
-        STAGE = tempfile.mkdtemp(prefix="e2e-stage-")
-        os.chmod(STAGE, 0o755)
-        shutil.copy(SCRIPT, os.path.join(STAGE, "e2e.py"))
-        shutil.copy(binary, os.path.join(STAGE, "hardness"))
-        os.chmod(os.path.join(STAGE, "e2e.py"), 0o644)
-        os.chmod(os.path.join(STAGE, "hardness"), 0o755)
-    tcopy = os.path.join(STAGE, os.path.basename(path))
-    shutil.copy(path, tcopy)
-    os.chmod(tcopy, 0o644)
+    # Cases of the same template run in parallel threads: copy each file once,
+    # under a lock, so no case reads a half-written copy.
+    with STAGE_LOCK:
+        if STAGE is None:
+            STAGE = tempfile.mkdtemp(prefix="e2e-stage-")
+            os.chmod(STAGE, 0o755)
+            shutil.copy(SCRIPT, os.path.join(STAGE, "e2e.py"))
+            shutil.copy(binary, os.path.join(STAGE, "hardness"))
+            os.chmod(os.path.join(STAGE, "e2e.py"), 0o644)
+            os.chmod(os.path.join(STAGE, "hardness"), 0o755)
+        if path not in STAGED:
+            tcopy = os.path.join(STAGE, os.path.basename(path))
+            shutil.copy(path, tcopy)
+            os.chmod(tcopy, 0o644)
+            STAGED[path] = tcopy
+        tcopy = STAGED[path]
     return os.path.join(STAGE, "e2e.py"), os.path.join(STAGE, "hardness"), tcopy
 
 
