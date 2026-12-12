@@ -60,6 +60,8 @@ func main() {
 		err = cmd.Banner(args)
 	case "update-templates":
 		err = cmd.UpdateTemplates(args)
+	case "bug-report":
+		err = cmd.BugReport(args)
 	case "version", "-v", "--version":
 		err = cmd.Version(args)
 	case "help", "-h", "--help":

@@ -55,6 +55,11 @@ engine, template schema, and safety guarantees.
 - **Alternatives considered:** `90-hardness-*` naming, 1-second timestamp run IDs, and requiring `-t` to match during rollback.
 - **Reason:** `90-hardness-*` could be silently overridden on reboot by `99-*.conf`; 1-second directories collide on fast consecutive runs; and storing `ActionType` in `manifest.json` enables rolling back custom `-t` runs even if `-t` is omitted during recovery.
 
+## No telemetry: a reviewed bug report instead
+- **Decision:** hardness never sends results. When a fix fails or a check can't run, it suggests `hardness bug-report`, which writes a redacted Markdown file the user reviews and attaches to a GitHub issue themselves.
+- **Alternatives:** An opt-in prompt that uploads audit results; anonymous usage counters.
+- **Reason:** Audit results are a list of a server's weaknesses, and next to a host name or IP they are a target list; collecting them would make a breach of the collection server a leak of vulnerable hosts and bring GDPR obligations. Many organizations forbid tools that phone home from production, and a prompt can hang scripts and CI. A user-reviewed report carries the information needed to fix a bug (versions, OS, template ID, stage, error) and opens a conversation, with no server to run. Opt-in anonymous counters can be reconsidered once there are enough users for aggregates to mean something; they would be off by default, never prompt non-interactively, and never include results or host names.
+
 ## Require `--include-high-risk` for `high-risk` fixes
 - **Decision:** `hardness fix` skips templates tagged `high-risk` (such as disabling SSH password/keyboard-interactive authentication or disabling IP forwarding) unless `--include-high-risk` is explicitly passed.
 - **Alternatives:** Relying on operators to remember `-etags high-risk` on `--all --yes`, or only prompting interactively while still allowing `--all --yes` to apply `high-risk` rules unattended.

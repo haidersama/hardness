@@ -242,6 +242,7 @@ examples:
 | `hardness banner` | `-nc`/`--no-color` |
 | `hardness update-templates` | `--check`, `--force`, `-nc` |
 | `hardness version` | `--no-update-check`, `-nc` |
+| `hardness bug-report` | `-o`/`--output FILE` (`-` for stdout), `--no-checks`, `-t`/`--templates`, `--rules-dir`, `--data-dir` |
 
 `audit`, `fix` and `list` also accept `--no-update-check`.
 
@@ -308,6 +309,16 @@ waivers:
 * **Tamper protection.** hardness refuses a policy file that group or others can write to (`chmod go-w`), because anyone who can edit it could hide findings. A waiver for an unknown template ID is a warning, not silence.
 * **Machine output.** In `--json` / `--jsonl` a waived check has `"status": "waived"` and a `waiver` object (`reason`, `approved_by`, `expires`, `expired`). If the waiver has lapsed the status stays `"fail"` and `waiver.expired` is `true`. In `--sarif` the result stays in the log with an `accepted` suppression carrying the reason, so code-scanning tools show it as dismissed. `--silent` and silent JSONL list real failures only. The HTML report has a separate "Waived checks" table.
 * **Standards.** In the `--standard` summary a control whose failing check is waived is counted as waived, not failed.
+
+### Bug reports (`bug-report`)
+
+`hardness bug-report` writes a Markdown report to `hardness-bug-report-<time>.md` in the current directory (or `-o FILE`, `-o -` for stdout). It never sends anything and never changes the system.
+
+* **Contents.** hardness and template versions, `PRETTY_NAME`, `ID` and `VERSION_ID` from `/etc/os-release`, kernel release, architecture, whether it ran as root, and the binary's path. Then the last fix run with problems, and the checks whose detect step returns an error right now (it runs every check read-only; skip this with `--no-checks`). No audit results (pass/fail) and no file contents.
+* **Last fix run.** When a non-dry-run `fix` has problems, it saves them to `last-fix-problems.json` (mode `0600`) in the data directory: each template ID, the stage (`check`, `fix`, `record`, `verify` for a fix that was rolled back because its check still failed, `auto-rollback` when that rollback also failed), the message and the command's arguments. Each such run replaces the previous record. `fix --dry-run` and `audit` write nothing.
+* **Redaction.** Applied to messages, details, arguments and the binary path when the report is written: host name (from `os.Hostname` and `/etc/hostname`, also its short form) → `<hostname>`; IPv4/IPv6 addresses except loopback and unspecified → `<ip>`; e-mail addresses → `<email>`; `/home/<name>` → `/home/<user>`; names of accounts with UID ≥ 1000 in `/etc/passwd` and `SUDO_USER`/`USER`/`LOGNAME` → `<user>`. Template IDs, versions and the OS name are kept.
+* **Suggestions.** `fix` (unless `--silent`) and human-readable `audit` print a hint to stderr when a template had problems. JSON, JSONL and SARIF output never include it.
+* **The file.** Written through a temporary file and a rename with mode `0600`; under `sudo` it is owned by the invoking user (`SUDO_UID`/`SUDO_GID`), so they can open it without root.
 
 ---
 
