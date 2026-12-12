@@ -19,6 +19,8 @@ info:
     - "pam_faillock(8) manual page"
   classification:
     cwe: ["CWE-307"]
+    cis-ubuntu-24.04: ["5.3.2.2"]
+    cis-debian-12: ["5.3.2.2"]
   tags: [auth, pam, linux]
 
 detect:

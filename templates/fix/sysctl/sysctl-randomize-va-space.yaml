@@ -12,6 +12,8 @@ info:
     - "CIS Distribution Independent Linux Benchmark 1.5.2"
   classification:
     cis: ["1.5.2"]
+    cis-ubuntu-24.04: ["1.5.1"]
+    cis-debian-12: ["1.5.1"]
   tags: [sysctl, kernel, cis, linux]
 
 detect:

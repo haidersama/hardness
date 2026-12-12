@@ -13,6 +13,8 @@ info:
     - "Linux file-permissions(7) / chmod(1) manual pages"
   classification:
     cwe: ["CWE-732", "CWE-269"]
+    cis-ubuntu-24.04: ["2.4.1.7"]
+    cis-debian-12: ["2.4.1.7"]
   tags: [permissions, cron, linux]
 
 detect:

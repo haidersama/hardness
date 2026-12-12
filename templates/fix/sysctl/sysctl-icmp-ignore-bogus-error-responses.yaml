@@ -13,6 +13,8 @@ info:
     - "Linux kernel documentation: Documentation/admin-guide/sysctl"
   classification:
     cwe: ["CWE-400"]
+    cis-ubuntu-24.04: ["3.3.3"]
+    cis-debian-12: ["3.3.3"]
   tags: [sysctl, network, linux]
 
 detect:

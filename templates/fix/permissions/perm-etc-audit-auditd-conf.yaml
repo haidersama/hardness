@@ -16,6 +16,8 @@ info:
     - "auditd.conf(5) manual page"
   classification:
     cwe: ["CWE-732"]
+    cis-ubuntu-24.04: ["6.2.4.5"]
+    cis-debian-12: ["6.2.4.5"]
   tags: [permissions, linux]
 
 detect:

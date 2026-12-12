@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/haidersama/hardness/internal/actions"
 	"github.com/haidersama/hardness/internal/rules"
@@ -18,7 +19,43 @@ import (
 type AuditResult struct {
 	Rule   rules.LoadedRule
 	Result actions.DetectResult
+	// Waiver is set when a policy file has a waiver for this template and the
+	// check failed. WaiverExpired reports whether that waiver has lapsed, in
+	// which case the failure counts as a normal failure.
+	Waiver        *Waiver
+	WaiverExpired bool
 }
+
+// Waived reports whether this result is a failing check covered by a waiver
+// that is still in force. A waived failure is an accepted exception: it is
+// still reported, but it does not count as a failure.
+func (r AuditResult) Waived() bool {
+	return r.Waiver != nil && !r.WaiverExpired && r.Result.Status == actions.StatusFail
+}
+
+// Failing reports whether this result counts as a failure: a failed check
+// that no waiver in force covers.
+func (r AuditResult) Failing() bool {
+	return r.Result.Status == actions.StatusFail && !r.Waived()
+}
+
+// Waiver is a recorded, time-limited exception for one template.
+type Waiver struct {
+	ID         string
+	Reason     string
+	ApprovedBy string
+	// Expires is the last calendar day (local time) the waiver is in force.
+	Expires time.Time
+}
+
+// ActiveAt reports whether the waiver is still in force at t. It stays in
+// force through the whole of its Expires day.
+func (w Waiver) ActiveAt(t time.Time) bool {
+	return t.Before(w.Expires.AddDate(0, 0, 1))
+}
+
+// ExpiresOn formats the expiry day as YYYY-MM-DD.
+func (w Waiver) ExpiresOn() string { return w.Expires.Format("2006-01-02") }
 
 // ValidateRule verifies that every action type and parameter referenced by a
 // template is valid and supports the phase (detect/fix/rollback) it is used in.

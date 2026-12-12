@@ -13,6 +13,8 @@ info:
     - "CIS Distribution Independent Linux Benchmark 5.1.2"
   classification:
     cis: ["5.1.2"]
+    cis-ubuntu-24.04: ["2.4.1.2"]
+    cis-debian-12: ["2.4.1.2"]
   tags: [permissions, cron, cis, linux]
 
 detect:

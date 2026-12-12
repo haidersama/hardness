@@ -29,6 +29,7 @@ func Fix(args []string) error {
 	var yesFlag bool
 	fs.BoolVar(&yesFlag, "yes", false, "don't ask for confirmation before each fix (still skips already-passing and high-risk templates)")
 	fs.BoolVar(&yesFlag, "y", false, "alias for --yes")
+	policyFlag := fs.String("policy", "", policyFlagHelp+"; fix skips failing checks they cover")
 	dataDirFlag := fs.String("data-dir", "", "override where run manifests are stored (default: /var/lib/hardness or ~/.local/share/hardness)")
 	var noColor bool
 	bindColorFlag(fs, &noColor)
@@ -56,6 +57,11 @@ Audit-only and not-applicable (SKIP) templates are skipped automatically.`)
 	}
 
 	candidates, err := tf.loadAndFilter()
+	if err != nil {
+		return err
+	}
+
+	pol, err := loadPolicy(*policyFlag, &tf, os.Stderr)
 	if err != nil {
 		return err
 	}
@@ -101,6 +107,14 @@ Audit-only and not-applicable (SKIP) templates are skipped automatically.`)
 		case actions.StatusError:
 			fmt.Printf("ERROR   %-38s %s (skipped: cannot safely fix what can't be checked)\n", r.ID, det.Message)
 			failedCount++
+			continue
+		}
+
+		if w, ok := pol.WaiverFor(r.ID); ok && w.ActiveAt(time.Now()) {
+			if !*silentFlag {
+				fmt.Printf("SKIP    %-38s waived until %s by %s: %s\n", r.ID, w.ExpiresOn(), w.ApprovedBy, w.Reason)
+			}
+			skippedCount++
 			continue
 		}
 

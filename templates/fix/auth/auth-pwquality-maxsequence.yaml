@@ -13,6 +13,8 @@ info:
     - "pwquality.conf(5) manual page"
   classification:
     cwe: ["CWE-521"]
+    cis-ubuntu-24.04: ["5.3.3.2.5"]
+    cis-debian-12: ["5.3.3.2.5"]
   tags: [auth, passwords, pam, linux]
 
 detect:

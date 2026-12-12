@@ -18,6 +18,8 @@ info:
     - "pam_pwquality(8) manual page"
   classification:
     cwe: ["CWE-521"]
+    cis-ubuntu-24.04: ["5.3.2.3"]
+    cis-debian-12: ["5.3.2.3"]
   tags: [auth, pam, linux]
 
 detect:

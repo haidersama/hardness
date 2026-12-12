@@ -12,6 +12,8 @@ info:
     - "CIS Distribution Independent Linux Benchmark 3.3.5"
   classification:
     cis: ["3.3.5"]
+    cis-ubuntu-24.04: ["3.3.4"]
+    cis-debian-12: ["3.3.4"]
   tags: [sysctl, network, cis, linux]
 
 detect:

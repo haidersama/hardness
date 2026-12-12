@@ -16,6 +16,8 @@ info:
     - "sudoers(5) manual page"
   classification:
     cwe: ["CWE-250", "CWE-306"]
+    cis-ubuntu-24.04: ["5.2.5"]
+    cis-debian-12: ["5.2.5"]
   tags: [auth, sudo, linux]
 
 detect:

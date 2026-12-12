@@ -142,7 +142,7 @@ detect:
   pattern: 'expected'
 `), 0644)
 
-	for _, flag := range []string{"--json", "-jsonl"} {
+	for _, flag := range []string{"--json", "-jsonl", "--sarif"} {
 		err := Audit([]string{"-t", failTmpl, flag})
 		var exitErr ExitError
 		if !errors.As(err, &exitErr) || exitErr.Code != 1 {
@@ -162,8 +162,19 @@ detect:
   pattern: 'expected'
   if_missing: skip
 `), 0644)
-	if err := Audit([]string{"-t", skipTmpl, "--json"}); err != nil {
-		t.Fatalf("Audit --json with SKIP only should exit 0, got %v", err)
+	for _, flag := range []string{"--json", "--sarif"} {
+		if err := Audit([]string{"-t", skipTmpl, flag}); err != nil {
+			t.Fatalf("Audit %s with SKIP only should exit 0, got %v", flag, err)
+		}
+	}
+}
+
+func TestAudit_SARIFCannotCombineWithJSON(t *testing.T) {
+	for _, other := range []string{"--json", "--jsonl"} {
+		err := Audit([]string{"--sarif", other})
+		if err == nil || !strings.Contains(err.Error(), "--sarif cannot be combined") {
+			t.Fatalf("--sarif %s: expected combination error, got %v", other, err)
+		}
 	}
 }
 
@@ -424,5 +435,141 @@ detect:
 	if err := Audit([]string{"-t", tmpl, "--no-update-check", "--silent", "--html", bad}); err == nil ||
 		errors.As(err, &exitErr) {
 		t.Fatalf("expected a write error for an unwritable path, got %v", err)
+	}
+}
+
+func TestAudit_StandardFilterAndUnknownStandardHint(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "conf")
+	os.WriteFile(target, []byte("wrong\n"), 0644)
+	write := func(id, classification string) string {
+		p := filepath.Join(dir, id+".yaml")
+		os.WriteFile(p, []byte(`
+id: `+id+`
+info:
+  name: `+id+`
+  severity: low
+  classification:
+`+classification+`
+detect:
+  type: file-grep
+  path: `+target+`
+  pattern: 'expected'
+`), 0644)
+		return p
+	}
+	mapped := write("mapped", `    cis-ubuntu-24.04: ["5.1.20"]`)
+	unmapped := write("unmapped", `    cwe: ["CWE-1"]`)
+
+	// Only the mapped template runs, and it fails -> exit 1.
+	err := Audit([]string{"-t", mapped + "," + unmapped, "--standard", "cis-ubuntu-24.04", "--no-update-check", "--no-banner", "--silent"})
+	var exitErr ExitError
+	if !errors.As(err, &exitErr) || exitErr.Code != 1 {
+		t.Fatalf("expected ExitError{1} from the failing mapped template, got %v", err)
+	}
+
+	// Filtering on a standard that only the failing template lacks must leave nothing to fail.
+	err = Audit([]string{"-t", unmapped, "--standard", "cis-ubuntu-24.04", "--no-update-check", "--no-banner", "--silent"})
+	if err == nil || !strings.Contains(err.Error(), "no templates matched") || !strings.Contains(err.Error(), "cis-ubuntu-24.04") {
+		t.Fatalf("expected a no-match error that lists the built-in standards, got %v", err)
+	}
+}
+
+// waiverFixture writes a failing, fixable template and returns its path, the
+// file it fixes, and a function that writes a policy waiving it until expires.
+func waiverFixture(t *testing.T) (tmpl, target string, writePolicy func(expires string) string) {
+	t.Helper()
+	dir := t.TempDir()
+	target = filepath.Join(dir, "conf")
+	if err := os.WriteFile(target, []byte("Key old\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	spec := `
+  type: file-set-line
+  path: ` + target + `
+  match_pattern: '^Key\b'
+  desired_line: 'Key new'
+`
+	tmpl = filepath.Join(dir, "waive-me.yaml")
+	if err := os.WriteFile(tmpl, []byte(`
+id: waive-me
+info:
+  name: waive me
+  severity: high
+detect:`+spec+`fix:`+spec+`rollback:`+spec), 0644); err != nil {
+		t.Fatal(err)
+	}
+	writePolicy = func(expires string) string {
+		p := filepath.Join(dir, "policy.yaml")
+		body := "version: 1\nwaivers:\n  - id: waive-me\n    reason: kept on purpose for the legacy tool\n    approved_by: haider\n    expires: " + expires + "\n"
+		if err := os.WriteFile(p, []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	return tmpl, target, writePolicy
+}
+
+func TestAudit_PolicyWaiverTurnsFailureIntoWaived(t *testing.T) {
+	tmpl, _, writePolicy := waiverFixture(t)
+	base := []string{"-t", tmpl, "--no-update-check", "--no-banner"}
+
+	// No policy: the failing check fails the run.
+	var exitErr ExitError
+	if err := Audit(append(base, "--json")); !errors.As(err, &exitErr) || exitErr.Code != 1 {
+		t.Fatalf("without a waiver the audit must exit 1, got %v", err)
+	}
+	// A waiver in force: same check, run passes.
+	future := time.Now().AddDate(0, 6, 0).Format("2006-01-02")
+	pol := writePolicy(future)
+	for _, flag := range []string{"--json", "--sarif", ""} {
+		args := append(append([]string{}, base...), "--policy", pol)
+		if flag != "" {
+			args = append(args, flag)
+		}
+		if err := Audit(args); err != nil {
+			t.Fatalf("with an active waiver (%q) the audit must exit 0, got %v", flag, err)
+		}
+	}
+	// A lapsed waiver: the check fails again.
+	past := time.Now().AddDate(0, -1, 0).Format("2006-01-02")
+	pol = writePolicy(past)
+	if err := Audit(append(base, "--policy", pol, "--json")); !errors.As(err, &exitErr) || exitErr.Code != 1 {
+		t.Fatalf("an expired waiver must not hide the failure, got %v", err)
+	}
+}
+
+func TestPolicy_ErrorsAreReported(t *testing.T) {
+	tmpl, _, writePolicy := waiverFixture(t)
+	if err := Audit([]string{"-t", tmpl, "--no-update-check", "--policy", "/nonexistent/policy.yaml"}); err == nil || !strings.Contains(err.Error(), "policy") {
+		t.Fatalf("a missing policy file must be an error, got %v", err)
+	}
+	pol := writePolicy("2099-01-01")
+	if err := os.Chmod(pol, 0666); err != nil {
+		t.Fatal(err)
+	}
+	if err := Audit([]string{"-t", tmpl, "--no-update-check", "--policy", pol}); err == nil || !strings.Contains(err.Error(), "writable by group or others") {
+		t.Fatalf("a group/world-writable policy must be refused, got %v", err)
+	}
+}
+
+func TestFix_SkipsWaivedTemplateUntilWaiverExpires(t *testing.T) {
+	tmpl, target, writePolicy := waiverFixture(t)
+	dataDir := filepath.Join(filepath.Dir(target), "data")
+	future := time.Now().AddDate(0, 6, 0).Format("2006-01-02")
+
+	if err := Fix([]string{"-t", tmpl, "--yes", "--no-banner", "--no-update-check", "--data-dir", dataDir, "--policy", writePolicy(future)}); err != nil {
+		t.Fatalf("fix with a waiver: %v", err)
+	}
+	if got, _ := os.ReadFile(target); string(got) != "Key old\n" {
+		t.Fatalf("a waived template must not be fixed, file is now %q", got)
+	}
+
+	past := time.Now().AddDate(0, -1, 0).Format("2006-01-02")
+	if err := Fix([]string{"-t", tmpl, "--yes", "--no-banner", "--no-update-check", "--data-dir", dataDir, "--policy", writePolicy(past)}); err != nil {
+		t.Fatalf("fix with an expired waiver: %v", err)
+	}
+	if got, _ := os.ReadFile(target); !strings.Contains(string(got), "Key new") {
+		t.Fatalf("once the waiver has expired the fix must apply, file is %q", got)
 	}
 }

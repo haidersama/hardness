@@ -334,3 +334,36 @@ func TestLoad_BuiltinSSHDirectiveKeysHaveDefaults(t *testing.T) {
 		t.Fatal("expected built-in ssh-directive templates")
 	}
 }
+
+func TestSet_FilterByStandard(t *testing.T) {
+	set, err := Load(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := len(set.All())
+
+	ubuntu := set.FilterWithOptions(FilterOptions{Standards: []string{"CIS-Ubuntu-24.04"}}) // case-insensitive
+	if len(ubuntu) == 0 || len(ubuntu) >= all {
+		t.Fatalf("expected a non-empty strict subset for cis-ubuntu-24.04, got %d of %d", len(ubuntu), all)
+	}
+	for _, r := range ubuntu {
+		if !r.MapsToStandard("cis-ubuntu-24.04") {
+			t.Fatalf("%s returned for cis-ubuntu-24.04 but has no such classification", r.ID)
+		}
+	}
+
+	// Several keys mean "any of them"; a key nothing maps to matches nothing.
+	either := set.FilterWithOptions(FilterOptions{Standards: []string{"cis-ubuntu-24.04", "cis-debian-12"}})
+	if len(either) < len(ubuntu) {
+		t.Fatalf("union (%d) must not be smaller than one side (%d)", len(either), len(ubuntu))
+	}
+	if got := set.FilterWithOptions(FilterOptions{Standards: []string{"no-such-standard"}}); len(got) != 0 {
+		t.Fatalf("unknown standard matched %d templates", len(got))
+	}
+
+	// An empty ID list does not count as a mapping.
+	r := Rule{Info: Info{Classification: map[string][]string{"cis-ubuntu-24.04": {}}}}
+	if r.MapsToStandard("cis-ubuntu-24.04") {
+		t.Fatal("empty classification list must not count as a mapping")
+	}
+}

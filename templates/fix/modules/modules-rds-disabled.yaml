@@ -18,6 +18,8 @@ info:
     - "modprobe.d(5) manual page"
   classification:
     cwe: ["CWE-693"]
+    cis-ubuntu-24.04: ["3.2.3"]
+    cis-debian-12: ["3.2.3"]
   tags: [modules, kernel, linux]
 
 detect:

@@ -14,6 +14,7 @@ info:
     - "Ubuntu documentation: Apport"
   classification:
     cwe: ["CWE-532"]
+    cis-ubuntu-24.04: ["1.5.5"]
   tags: [system, systemd, linux]
 
 detect:

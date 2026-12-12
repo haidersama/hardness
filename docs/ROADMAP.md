@@ -16,8 +16,12 @@ Shipped together with separately versioned templates and `hardness update-templa
 
 ### 2. Audit & Reporting Enhancements
 - ✅ `--html FILE` self-contained HTML report for `audit` (see [REFERENCE.md](REFERENCE.md#html-report-audit---html)).
-- `--sarif` output for native GitHub Code Scanning / Security tab integration.
+- ✅ `--sarif` SARIF 2.1.0 output for `audit` (see [REFERENCE.md](REFERENCE.md#sarif-output-audit---sarif)).
 - `hardness history` subcommand to inspect saved fix runs under `/var/lib/hardness/runs/` before rolling back.
+
+- ✅ `--standard` filter and per-benchmark summary for CIS Ubuntu 24.04 and CIS Debian 12 (see [REFERENCE.md](REFERENCE.md#standards---standard)). Next: more mapped templates, RHEL-family benchmarks, STIG.
+
+- ✅ `--policy FILE` waivers (accepted exceptions with reason, approver and expiry) for `audit` and `fix` (see [REFERENCE.md](REFERENCE.md#waivers---policy)). Next: named profiles in the policy file.
 
 ### 3. Template & Action Expansion (`v0.2.0+`)
 - Kernel module blacklisting (`/etc/modprobe.d/*.conf` for `cramfs`, `usb-storage`, `dccp`, `sctp`).
