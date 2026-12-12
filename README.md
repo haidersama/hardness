@@ -127,6 +127,7 @@ hardness audit --tags ssh             # only SSH checks
 hardness audit -s critical,high       # only the most serious problems
 hardness audit --json                 # machine-readable output
 hardness audit --sarif > out.sarif    # SARIF 2.1.0 for code-scanning tools
+hardness audit --standard cis-ubuntu-24.04   # only checks mapped to that CIS benchmark
 hardness fix --id ssh-root-login-disabled   # fix one specific check
 hardness list                         # list all checks
 ```

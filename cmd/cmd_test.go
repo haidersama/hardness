@@ -437,3 +437,40 @@ detect:
 		t.Fatalf("expected a write error for an unwritable path, got %v", err)
 	}
 }
+
+func TestAudit_StandardFilterAndUnknownStandardHint(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "conf")
+	os.WriteFile(target, []byte("wrong\n"), 0644)
+	write := func(id, classification string) string {
+		p := filepath.Join(dir, id+".yaml")
+		os.WriteFile(p, []byte(`
+id: `+id+`
+info:
+  name: `+id+`
+  severity: low
+  classification:
+`+classification+`
+detect:
+  type: file-grep
+  path: `+target+`
+  pattern: 'expected'
+`), 0644)
+		return p
+	}
+	mapped := write("mapped", `    cis-ubuntu-24.04: ["5.1.20"]`)
+	unmapped := write("unmapped", `    cwe: ["CWE-1"]`)
+
+	// Only the mapped template runs, and it fails -> exit 1.
+	err := Audit([]string{"-t", mapped + "," + unmapped, "--standard", "cis-ubuntu-24.04", "--no-update-check", "--no-banner", "--silent"})
+	var exitErr ExitError
+	if !errors.As(err, &exitErr) || exitErr.Code != 1 {
+		t.Fatalf("expected ExitError{1} from the failing mapped template, got %v", err)
+	}
+
+	// Filtering on a standard that only the failing template lacks must leave nothing to fail.
+	err = Audit([]string{"-t", unmapped, "--standard", "cis-ubuntu-24.04", "--no-update-check", "--no-banner", "--silent"})
+	if err == nil || !strings.Contains(err.Error(), "no templates matched") || !strings.Contains(err.Error(), "cis-ubuntu-24.04") {
+		t.Fatalf("expected a no-match error that lists the built-in standards, got %v", err)
+	}
+}

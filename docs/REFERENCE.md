@@ -234,10 +234,10 @@ examples:
 
 | Command | Key Flags |
 |---|---|
-| `hardness audit` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`/`--exclude-tags`, `-s`/`--severity`, `--severity-min`, `--id`, `--category`/`--type`, `--json`, `--jsonl`, `--sarif`, `--html FILE`, `--verbose`, `--silent`, `--no-banner`, `-nc`/`--no-color` |
-| `hardness fix` | `--id`, `--all`, `--include-high-risk`, `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--dry-run`, `--yes`/`-y`, `--data-dir`, `--no-banner`, `--silent`, `-nc` |
+| `hardness audit` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`/`--exclude-tags`, `-s`/`--severity`, `--severity-min`, `--id`, `--standard`, `--category`/`--type`, `--json`, `--jsonl`, `--sarif`, `--html FILE`, `--verbose`, `--silent`, `--no-banner`, `-nc`/`--no-color` |
+| `hardness fix` | `--id`, `--standard`, `--all`, `--include-high-risk`, `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--dry-run`, `--yes`/`-y`, `--data-dir`, `--no-banner`, `--silent`, `-nc` |
 | `hardness rollback` | `--run`, `--last`, `--id`, `-t`/`--templates`, `--rules-dir`, `--data-dir`, `--force` |
-| `hardness list` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--id`, `--category`/`--type`, `-tl`, `--json`, `--jsonl`, `--no-banner`, `-nc` |
+| `hardness list` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--id`, `--standard`, `--category`/`--type`, `-tl`, `--json`, `--jsonl`, `--no-banner`, `-nc` |
 | `hardness lint` | `-t`/`--templates`, `--rules-dir`, `--strict`, `--silent` *(alias: `hardness validate`)* |
 | `hardness banner` | `-nc`/`--no-color` |
 | `hardness update-templates` | `--check`, `--force`, `-nc` |
@@ -264,6 +264,28 @@ examples:
 * **Standards as tags.** Every `classification` entry becomes a tag: `external/cwe/cwe-732`, `external/cis/5.2.17`.
 * **Locations.** When a template's detect step inspects one concrete absolute file (for example `file-permission`), the result has a `file:///...` location. Every result also names the host as a logical location. Findings are fingerprinted by template and host (`hardnessRuleHost/v1`) so trackers can follow the same finding across runs.
 * **Not combined with `--json` / `--jsonl`.** Pick one stdout format. `--html FILE` still works alongside it.
+
+### Standards (`--standard`)
+
+Templates can map to published benchmarks through `info.classification`. `--standard cis-ubuntu-24.04` (also on `fix` and `list`) keeps only templates mapped to that benchmark, and `audit` then prints how the mapped checks came out:
+
+```
+Standards:
+  CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0
+    92 of 293 automatable controls have a hardness check in this run: 34 pass, 32 fail, 26 skipped
+```
+
+| Key | Benchmark | Version |
+|---|---|---|
+| `cis-ubuntu-24.04` | CIS Ubuntu Linux 24.04 LTS Benchmark | 1.0.0 |
+| `cis-debian-12` | CIS Debian Linux 12 Benchmark | 1.1.0 |
+
+* **What the numbers mean.** A control counts as *passing* when every hardness check mapped to it passed, *failing* when any failed. It is a summary of the settings hardness actually checks. A benchmark control can ask for more than one setting, and most controls have no template, so this is **not a benchmark assessment or a compliance score**. The line `N of M automatable controls` shows the coverage: how many of the benchmark's automatable controls have at least one mapped check in this run.
+* **Versioned keys.** The key names the benchmark and OS release, and the registry pins the version, so a control number never silently means two things. Control numbers can differ between benchmarks and between versions of one benchmark, which is why each benchmark and version gets its own key even where the numbers happen to match today.
+* **Where the numbers come from.** Control IDs (never titles or text) come from the open [ComplianceAsCode](https://github.com/ComplianceAsCode/content/tree/master/controls) control files, regenerated with `scripts/gen-standards.py`. A template is only mapped when it checks the same setting the control is about; templates stricter or looser than a control are left unmapped on purpose, so a failing result never means "fails the benchmark" when the benchmark would accept the value.
+* **Lint.** `hardness lint` checks `cwe` IDs (`CWE-<number>`) and every ID under a known benchmark key (it must be a real control number of that benchmark). Keys it does not know, such as your own policy names, are not checked, and `--standard my-policy` filters on them like any other key.
+* **SARIF.** With `audit --sarif --standard ...` the run properties also carry the per-benchmark summary, and each mapping is a rule tag such as `external/cis-ubuntu-24.04/5.1.20`.
+* **Legacy `cis` key.** Some older templates also carry an unversioned `cis` key that cites the "CIS Distribution Independent Linux Benchmark" without a version. Those numbers have not been verified against any current benchmark, so hardness does not summarise them. Use the versioned keys.
 
 ---
 

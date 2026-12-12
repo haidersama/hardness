@@ -38,7 +38,7 @@ func sarifRule1(id string, sev rules.Severity, detect rules.ActionSpec) rules.Lo
 func decodeSARIF(t *testing.T, results []engine.AuditResult, meta RunMeta) map[string]any {
 	t.Helper()
 	var buf bytes.Buffer
-	if err := PrintAuditSARIF(&buf, results, meta); err != nil {
+	if err := PrintAuditSARIF(&buf, results, meta, nil); err != nil {
 		t.Fatalf("PrintAuditSARIF: %v", err)
 	}
 	var doc map[string]any
@@ -193,7 +193,7 @@ func TestPrintAuditSARIF_NoFindingsStillEmitsArrays(t *testing.T) {
 		{Rule: sarifRule1("ok", rules.SeverityHigh, rules.ActionSpec{Type: "sysctl"}), Result: actions.DetectResult{Status: actions.StatusPass, Message: "ok"}},
 	}
 	var buf bytes.Buffer
-	if err := PrintAuditSARIF(&buf, results, RunMeta{}); err != nil {
+	if err := PrintAuditSARIF(&buf, results, RunMeta{}, nil); err != nil {
 		t.Fatal(err)
 	}
 	out := buf.String()

@@ -18,6 +18,8 @@ info:
     - "auditctl(8) manual page"
   classification:
     cwe: ["CWE-778"]
+    cis-ubuntu-24.04: ["6.2.3.11"]
+    cis-debian-12: ["6.2.3.11"]
   tags: [audit, logging, linux]
 
 detect:

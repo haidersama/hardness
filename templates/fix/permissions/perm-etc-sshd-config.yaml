@@ -13,6 +13,8 @@ info:
     - "CIS Distribution Independent Linux Benchmark 5.2.1"
   classification:
     cis: ["5.2.1"]
+    cis-ubuntu-24.04: ["5.1.1"]
+    cis-debian-12: ["5.1.1"]
   tags: [permissions, ssh, cis, linux]
 
 detect:

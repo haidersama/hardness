@@ -10,6 +10,7 @@ import (
 	"github.com/haidersama/hardness/internal/banner"
 	"github.com/haidersama/hardness/internal/report"
 	"github.com/haidersama/hardness/internal/rules"
+	"github.com/haidersama/hardness/internal/standards"
 )
 
 const usageText = `hardness — template-driven Linux server hardening: audit, fix, and roll back.
@@ -60,6 +61,7 @@ type templateFlags struct {
 	severityMin string
 	ids         string
 	category    string
+	standards   string
 }
 
 func (tf *templateFlags) registerPaths(fs *flag.FlagSet) {
@@ -76,6 +78,7 @@ func (tf *templateFlags) registerFilters(fs *flag.FlagSet, includeCategory bool)
 	fs.StringVar(&tf.severity, "severity", "", "alias for -s")
 	fs.StringVar(&tf.severityMin, "severity-min", "", "only include templates at or above this severity")
 	fs.StringVar(&tf.ids, "id", "", "comma-separated template IDs to run")
+	fs.StringVar(&tf.standards, "standard", "", "only templates mapped to these standards, comma-separated (e.g. cis-ubuntu-24.04); also prints a per-standard summary")
 	if includeCategory {
 		fs.StringVar(&tf.category, "category", "", "filter by template folder category: audit or fix")
 		fs.StringVar(&tf.category, "type", "", "alias for --category")
@@ -91,6 +94,7 @@ func (tf *templateFlags) filterOptions() (rules.FilterOptions, error) {
 	opts.Tags = commaList(tf.tags)
 	opts.ExcludeTags = commaList(tf.excludeTags)
 	opts.IDs = commaList(tf.ids)
+	opts.Standards = commaList(tf.standards)
 
 	minSev, err := parseSeverity(tf.severityMin)
 	if err != nil {
@@ -125,6 +129,9 @@ func (tf *templateFlags) loadAndFilter() ([]rules.LoadedRule, error) {
 	}
 	matched := set.FilterWithOptions(opts)
 	if len(matched) == 0 {
+		if len(opts.Standards) > 0 {
+			return nil, fmt.Errorf("no templates matched the given filters (built-in standards: %s)", strings.Join(standards.Keys(), ", "))
+		}
 		return nil, fmt.Errorf("no templates matched the given filters")
 	}
 	return matched, nil
@@ -201,4 +208,20 @@ func parseSeverities(s string) ([]rules.Severity, error) {
 		out = append(out, sev)
 	}
 	return out, nil
+}
+
+// standardKeys returns the lower-cased --standard keys that hardness has a
+// registered benchmark for, in the order given and without duplicates. Keys
+// without a registered benchmark still filter templates but get no summary.
+func (tf *templateFlags) standardKeys() []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, k := range commaList(tf.standards) {
+		s, ok := standards.Lookup(k)
+		if ok && !seen[s.Key] {
+			seen[s.Key] = true
+			out = append(out, s.Key)
+		}
+	}
+	return out
 }

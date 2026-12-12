@@ -13,6 +13,8 @@ info:
     - "CIS Distribution Independent Linux Benchmark 6.1.2"
   classification:
     cis: ["6.1.2"]
+    cis-ubuntu-24.04: ["7.1.1"]
+    cis-debian-12: ["7.1.1"]
   tags: [permissions, cis, linux]
 
 detect:

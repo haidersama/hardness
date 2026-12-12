@@ -143,7 +143,7 @@ templates/fix) and reports pass/fail/skip. Never modifies the system.`)
 	}
 
 	if *sarifFlag {
-		if err := report.PrintAuditSARIF(os.Stdout, results, reportMeta()); err != nil {
+		if err := report.PrintAuditSARIF(os.Stdout, results, reportMeta(), tf.standardKeys()); err != nil {
 			return err
 		}
 		if fail > 0 || errs > 0 {
@@ -171,6 +171,9 @@ templates/fix) and reports pass/fail/skip. Never modifies the system.`)
 	}
 
 	_, fail, _, errs = report.PrintAuditHuman(os.Stdout, results, report.UseColor(noColor), *silentFlag, *verboseFlag)
+	if !*silentFlag {
+		report.PrintStandardsHuman(os.Stdout, report.SummarizeStandards(results, tf.standardKeys()), report.UseColor(noColor))
+	}
 	if fail > 0 || errs > 0 {
 		// Non-zero exit on any failing/errored check — skipped checks do NOT fail CI.
 		return ExitError{Code: 1}

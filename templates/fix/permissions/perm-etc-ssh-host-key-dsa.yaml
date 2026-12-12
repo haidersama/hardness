@@ -17,6 +17,8 @@ info:
     - "sshd(8) manual page"
   classification:
     cwe: ["CWE-732"]
+    cis-ubuntu-24.04: ["5.1.2"]
+    cis-debian-12: ["5.1.2"]
   tags: [permissions, linux]
 
 detect:

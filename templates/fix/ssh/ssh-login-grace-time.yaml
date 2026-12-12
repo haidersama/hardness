@@ -16,6 +16,8 @@ info:
     - "OpenSSH sshd_config(5) manual page"
   classification:
     cwe: ["CWE-400", "CWE-307"]
+    cis-ubuntu-24.04: ["5.1.13"]
+    cis-debian-12: ["5.1.13"]
   tags: [ssh, auth, linux]
 
 detect:

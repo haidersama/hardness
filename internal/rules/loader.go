@@ -48,6 +48,10 @@ type FilterOptions struct {
 	MinSeverity Severity
 	IDs         []string
 	Category    Category
+	// Standards keeps only templates that map to at least one of these
+	// classification keys (for example "cis-ubuntu-24.04"), compared
+	// case-insensitively.
+	Standards []string
 }
 
 // Load reads the built-in templates from templates/ (audit/ and fix/), then
@@ -312,6 +316,9 @@ func (s *Set) FilterWithOptions(opts FilterOptions) []LoadedRule {
 			continue
 		}
 		if len(opts.ExcludeTags) > 0 && r.HasAnyTag(opts.ExcludeTags) {
+			continue
+		}
+		if len(opts.Standards) > 0 && !r.MapsToAnyStandard(opts.Standards) {
 			continue
 		}
 		if len(sevSet) > 0 && !sevSet[r.Info.Severity] {

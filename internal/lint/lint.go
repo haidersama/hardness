@@ -12,6 +12,7 @@ import (
 	"github.com/haidersama/hardness/internal/actions"
 	"github.com/haidersama/hardness/internal/engine"
 	"github.com/haidersama/hardness/internal/rules"
+	"github.com/haidersama/hardness/internal/standards"
 )
 
 // Issue represents one lint error or warning tied to a template.
@@ -106,6 +107,14 @@ func lintOne(lr rules.LoadedRule, rep *Report) {
 	}
 	if r.Fix.IsZero() && strings.TrimSpace(r.Info.Remediation) == "" {
 		addErr("audit-only template must define info.remediation")
+	}
+
+	for key, ids := range r.Info.Classification {
+		for _, id := range ids {
+			if err := standards.ValidateID(key, id); err != nil {
+				addErr(err.Error())
+			}
+		}
 	}
 
 	// Strict-mode warnings.

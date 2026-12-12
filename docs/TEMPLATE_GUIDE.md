@@ -46,7 +46,7 @@ This guide defines the authoring standard for all templates under `templates/` a
    - Set actionable `remediation` on every template (mandatory for audit-only templates).
 
 10. **Honest references and `classification`.**
-    - Cite the benchmark name, version/edition, and section in `info.references`, and record identifiers in `info.classification` (e.g. `cis: ["5.2.10"]` or `cwe: ["CWE-200"]`).
+    - Cite the benchmark name, version/edition, and section in `info.references`, and record identifiers in `info.classification`: `cwe: ["CWE-200"]` for weaknesses and a versioned key per benchmark, such as `cis-ubuntu-24.04: ["5.1.20"]` (supported keys: REFERENCE.md, "Standards"). Map a template to a control only when it checks the same setting at the same strictness; `hardness lint` rejects control numbers that do not exist in the benchmark.
     - Never invent or guess CIS section numbers. If a reference has not been verified against the upstream benchmark text, tag the template `unverified-ref` (which `hardness lint --strict` flags until verified).
 
 11. **Self-testing (`examples:`).**

@@ -13,6 +13,8 @@ info:
     - "CIS Distribution Independent Linux Benchmark 5.2.8"
   classification:
     cis: ["5.2.8"]
+    cis-ubuntu-24.04: ["5.1.11"]
+    cis-debian-12: ["5.1.11"]
   tags: [ssh, auth, cis, linux]
 
 detect:

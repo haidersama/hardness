@@ -185,6 +185,28 @@ func (r Rule) HasAnyTag(tags []string) bool {
 	return false
 }
 
+// MapsToStandard reports whether the template's classification has at least
+// one ID under key (case-insensitive), for example "cis-ubuntu-24.04" or "cwe".
+func (r Rule) MapsToStandard(key string) bool {
+	key = strings.ToLower(strings.TrimSpace(key))
+	for k, ids := range r.Info.Classification {
+		if strings.ToLower(strings.TrimSpace(k)) == key && len(ids) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// MapsToAnyStandard reports whether the template maps to at least one of keys.
+func (r Rule) MapsToAnyStandard(keys []string) bool {
+	for _, k := range keys {
+		if r.MapsToStandard(k) {
+			return true
+		}
+	}
+	return false
+}
+
 // ParseSeverity normalizes and validates a single severity string.
 func ParseSeverity(s string) (Severity, error) {
 	sev := Severity(strings.ToLower(strings.TrimSpace(s)))

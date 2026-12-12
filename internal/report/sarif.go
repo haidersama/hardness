@@ -239,14 +239,16 @@ func sarifFingerprintFor(ruleID, host string) string {
 	return hex.EncodeToString(sum[:16])
 }
 
-// PrintAuditSARIF writes the audit results as a SARIF 2.1.0 log.
+// PrintAuditSARIF writes the audit results as a SARIF 2.1.0 log. When
+// standardKeys names benchmarks hardness knows, the run properties also carry
+// a per-benchmark summary (see StandardSummary).
 //
 // Only findings are reported as results: each failing check becomes one
 // result. Passing and skipped checks are not findings, so they are counted
 // in the run properties instead. A check that could not be evaluated is not
 // a finding either; it is reported as a tool execution notification so it
 // cannot be mistaken for a vulnerability.
-func PrintAuditSARIF(w io.Writer, results []engine.AuditResult, meta RunMeta) error {
+func PrintAuditSARIF(w io.Writer, results []engine.AuditResult, meta RunMeta, standardKeys []string) error {
 	var (
 		sarifRules []sarifRule
 		index      = map[string]int{}
@@ -346,6 +348,9 @@ func PrintAuditSARIF(w io.Writer, results []engine.AuditResult, meta RunMeta) er
 	}
 	if meta.OS != "" {
 		runProps["os"] = meta.OS
+	}
+	if sums := SummarizeStandards(results, standardKeys); len(sums) > 0 {
+		runProps["standards"] = standardsProperties(sums)
 	}
 
 	if sarifRules == nil {

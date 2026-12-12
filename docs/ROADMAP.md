@@ -19,6 +19,8 @@ Shipped together with separately versioned templates and `hardness update-templa
 - ✅ `--sarif` SARIF 2.1.0 output for `audit` (see [REFERENCE.md](REFERENCE.md#sarif-output-audit---sarif)).
 - `hardness history` subcommand to inspect saved fix runs under `/var/lib/hardness/runs/` before rolling back.
 
+- ✅ `--standard` filter and per-benchmark summary for CIS Ubuntu 24.04 and CIS Debian 12 (see [REFERENCE.md](REFERENCE.md#standards---standard)). Next: more mapped templates, RHEL-family benchmarks, STIG.
+
 ### 3. Template & Action Expansion (`v0.2.0+`)
 - Kernel module blacklisting (`/etc/modprobe.d/*.conf` for `cramfs`, `usb-storage`, `dccp`, `sctp`).
 - Mount option audits (`/proc/mounts` & `/etc/fstab` checks for `nodev`, `nosuid`, `noexec` on `/tmp`, `/dev/shm`, `/var/tmp`).

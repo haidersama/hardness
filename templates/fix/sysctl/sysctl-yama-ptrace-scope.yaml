@@ -16,6 +16,8 @@ info:
     - "Linux kernel documentation: Documentation/admin-guide/LSM/Yama.rst"
   classification:
     cwe: ["CWE-200", "CWE-250"]
+    cis-ubuntu-24.04: ["1.5.2"]
+    cis-debian-12: ["1.5.2"]
   tags: [sysctl, kernel, linux, high-risk]
 
 detect:

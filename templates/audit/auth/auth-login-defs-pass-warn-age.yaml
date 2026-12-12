@@ -14,6 +14,8 @@ info:
     - "login.defs(5) manual page"
   classification:
     cwe: ["CWE-521"]
+    cis-ubuntu-24.04: ["5.4.1.3"]
+    cis-debian-12: ["5.4.1.3"]
   tags: [auth, linux]
 
 detect:
