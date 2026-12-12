@@ -474,3 +474,102 @@ detect:
 		t.Fatalf("expected a no-match error that lists the built-in standards, got %v", err)
 	}
 }
+
+// waiverFixture writes a failing, fixable template and returns its path, the
+// file it fixes, and a function that writes a policy waiving it until expires.
+func waiverFixture(t *testing.T) (tmpl, target string, writePolicy func(expires string) string) {
+	t.Helper()
+	dir := t.TempDir()
+	target = filepath.Join(dir, "conf")
+	if err := os.WriteFile(target, []byte("Key old\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	spec := `
+  type: file-set-line
+  path: ` + target + `
+  match_pattern: '^Key\b'
+  desired_line: 'Key new'
+`
+	tmpl = filepath.Join(dir, "waive-me.yaml")
+	if err := os.WriteFile(tmpl, []byte(`
+id: waive-me
+info:
+  name: waive me
+  severity: high
+detect:`+spec+`fix:`+spec+`rollback:`+spec), 0644); err != nil {
+		t.Fatal(err)
+	}
+	writePolicy = func(expires string) string {
+		p := filepath.Join(dir, "policy.yaml")
+		body := "version: 1\nwaivers:\n  - id: waive-me\n    reason: kept on purpose for the legacy tool\n    approved_by: haider\n    expires: " + expires + "\n"
+		if err := os.WriteFile(p, []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	return tmpl, target, writePolicy
+}
+
+func TestAudit_PolicyWaiverTurnsFailureIntoWaived(t *testing.T) {
+	tmpl, _, writePolicy := waiverFixture(t)
+	base := []string{"-t", tmpl, "--no-update-check", "--no-banner"}
+
+	// No policy: the failing check fails the run.
+	var exitErr ExitError
+	if err := Audit(append(base, "--json")); !errors.As(err, &exitErr) || exitErr.Code != 1 {
+		t.Fatalf("without a waiver the audit must exit 1, got %v", err)
+	}
+	// A waiver in force: same check, run passes.
+	future := time.Now().AddDate(0, 6, 0).Format("2006-01-02")
+	pol := writePolicy(future)
+	for _, flag := range []string{"--json", "--sarif", ""} {
+		args := append(append([]string{}, base...), "--policy", pol)
+		if flag != "" {
+			args = append(args, flag)
+		}
+		if err := Audit(args); err != nil {
+			t.Fatalf("with an active waiver (%q) the audit must exit 0, got %v", flag, err)
+		}
+	}
+	// A lapsed waiver: the check fails again.
+	past := time.Now().AddDate(0, -1, 0).Format("2006-01-02")
+	pol = writePolicy(past)
+	if err := Audit(append(base, "--policy", pol, "--json")); !errors.As(err, &exitErr) || exitErr.Code != 1 {
+		t.Fatalf("an expired waiver must not hide the failure, got %v", err)
+	}
+}
+
+func TestPolicy_ErrorsAreReported(t *testing.T) {
+	tmpl, _, writePolicy := waiverFixture(t)
+	if err := Audit([]string{"-t", tmpl, "--no-update-check", "--policy", "/nonexistent/policy.yaml"}); err == nil || !strings.Contains(err.Error(), "policy") {
+		t.Fatalf("a missing policy file must be an error, got %v", err)
+	}
+	pol := writePolicy("2099-01-01")
+	if err := os.Chmod(pol, 0666); err != nil {
+		t.Fatal(err)
+	}
+	if err := Audit([]string{"-t", tmpl, "--no-update-check", "--policy", pol}); err == nil || !strings.Contains(err.Error(), "writable by group or others") {
+		t.Fatalf("a group/world-writable policy must be refused, got %v", err)
+	}
+}
+
+func TestFix_SkipsWaivedTemplateUntilWaiverExpires(t *testing.T) {
+	tmpl, target, writePolicy := waiverFixture(t)
+	dataDir := filepath.Join(filepath.Dir(target), "data")
+	future := time.Now().AddDate(0, 6, 0).Format("2006-01-02")
+
+	if err := Fix([]string{"-t", tmpl, "--yes", "--no-banner", "--no-update-check", "--data-dir", dataDir, "--policy", writePolicy(future)}); err != nil {
+		t.Fatalf("fix with a waiver: %v", err)
+	}
+	if got, _ := os.ReadFile(target); string(got) != "Key old\n" {
+		t.Fatalf("a waived template must not be fixed, file is now %q", got)
+	}
+
+	past := time.Now().AddDate(0, -1, 0).Format("2006-01-02")
+	if err := Fix([]string{"-t", tmpl, "--yes", "--no-banner", "--no-update-check", "--data-dir", dataDir, "--policy", writePolicy(past)}); err != nil {
+		t.Fatalf("fix with an expired waiver: %v", err)
+	}
+	if got, _ := os.ReadFile(target); !strings.Contains(string(got), "Key new") {
+		t.Fatalf("once the waiver has expired the fix must apply, file is %q", got)
+	}
+}

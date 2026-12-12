@@ -95,6 +95,7 @@ func PrintAuditHuman(w io.Writer, results []engine.AuditResult, color, silent, v
 	}
 
 	failBySeverity := map[rules.Severity]int{}
+	waived := 0
 	for _, r := range results {
 		switch r.Result.Status {
 		case actions.StatusPass:
@@ -103,6 +104,13 @@ func PrintAuditHuman(w io.Writer, results []engine.AuditResult, color, silent, v
 				continue
 			}
 		case actions.StatusFail:
+			if r.Waived() {
+				waived++
+				if silent {
+					continue
+				}
+				break
+			}
 			fail++
 			failBySeverity[r.Rule.Info.Severity]++
 		case actions.StatusSkip:
@@ -116,6 +124,12 @@ func PrintAuditHuman(w io.Writer, results []engine.AuditResult, color, silent, v
 
 		c0, c1 := statusColor(r.Result.Status, color)
 		label := statusLabel(r.Result.Status)
+		if r.Waived() {
+			label = "WAIVED"
+			if color {
+				c0, c1 = colorCyan, colorReset
+			}
+		}
 		trust := ""
 		if r.Rule.Trust == rules.TrustCommunity {
 			trust = dim(" [community]")
@@ -126,7 +140,9 @@ func PrintAuditHuman(w io.Writer, results []engine.AuditResult, color, silent, v
 		if verbose && r.Result.Detail != "" {
 			fmt.Fprintf(w, "       %s\n", dim("detail: "+r.Result.Detail))
 		}
-		if r.Result.Status == actions.StatusFail {
+		if r.Waived() {
+			fmt.Fprintf(w, "       %s\n", dim(fmt.Sprintf("-> waived by %s until %s: %s", r.Waiver.ApprovedBy, r.Waiver.ExpiresOn(), r.Waiver.Reason)))
+		} else if r.Result.Status == actions.StatusFail {
 			rem := strings.TrimSpace(r.Rule.Info.Remediation)
 			if rem != "" {
 				fmt.Fprintf(w, "       %s\n", dim("-> "+rem))
@@ -142,8 +158,12 @@ func PrintAuditHuman(w io.Writer, results []engine.AuditResult, color, silent, v
 		}
 		return colorBold + s + colorReset
 	}
-	fmt.Fprintf(w, "\n%s %d passed, %d failed, %d skipped, %d errored (of %d checks)\n",
-		bold("Summary:"), pass, fail, skip, errs, len(results))
+	waivedNote := ""
+	if waived > 0 {
+		waivedNote = fmt.Sprintf(", %d waived", waived)
+	}
+	fmt.Fprintf(w, "\n%s %d passed, %d failed%s, %d skipped, %d errored (of %d checks)\n",
+		bold("Summary:"), pass, fail, waivedNote, skip, errs, len(results))
 
 	tiers := []struct {
 		sev         rules.Severity
@@ -181,9 +201,33 @@ type AuditJSON struct {
 	Status         string              `json:"status"`
 	Message        string              `json:"message"`
 	Detail         string              `json:"detail,omitempty"`
+	Waiver         *WaiverJSON         `json:"waiver,omitempty"`
+}
+
+// WaiverJSON describes the waiver attached to a failing check. The status of
+// a check whose waiver is in force is "waived"; if the waiver has lapsed the
+// status stays "fail" and Expired is true.
+type WaiverJSON struct {
+	Reason     string `json:"reason"`
+	ApprovedBy string `json:"approved_by"`
+	Expires    string `json:"expires"`
+	Expired    bool   `json:"expired"`
 }
 
 func toAuditJSON(r engine.AuditResult) AuditJSON {
+	status := string(r.Result.Status)
+	var wv *WaiverJSON
+	if r.Waiver != nil {
+		wv = &WaiverJSON{
+			Reason:     r.Waiver.Reason,
+			ApprovedBy: r.Waiver.ApprovedBy,
+			Expires:    r.Waiver.ExpiresOn(),
+			Expired:    r.WaiverExpired,
+		}
+		if r.Waived() {
+			status = "waived"
+		}
+	}
 	return AuditJSON{
 		ID:             r.Rule.ID,
 		Category:       string(r.Rule.Category),
@@ -195,9 +239,10 @@ func toAuditJSON(r engine.AuditResult) AuditJSON {
 		References:     r.Rule.Info.References,
 		Classification: r.Rule.Info.Classification,
 		Trust:          string(r.Rule.Trust),
-		Status:         string(r.Result.Status),
+		Status:         status,
 		Message:        r.Result.Message,
 		Detail:         r.Result.Detail,
+		Waiver:         wv,
 	}
 }
 
@@ -217,7 +262,7 @@ func PrintAuditJSON(w io.Writer, results []engine.AuditResult) error {
 func PrintAuditJSONL(w io.Writer, results []engine.AuditResult, silent bool) error {
 	enc := json.NewEncoder(w)
 	for _, r := range results {
-		if silent && (r.Result.Status == actions.StatusPass || r.Result.Status == actions.StatusSkip) {
+		if silent && (r.Result.Status == actions.StatusPass || r.Result.Status == actions.StatusSkip || r.Waived()) {
 			continue
 		}
 		if err := enc.Encode(toAuditJSON(r)); err != nil {

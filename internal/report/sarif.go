@@ -90,13 +90,22 @@ type sarifRuleLink struct {
 }
 
 type sarifResult struct {
-	RuleID              string            `json:"ruleId"`
-	RuleIndex           int               `json:"ruleIndex"`
-	Level               string            `json:"level"`
-	Message             sarifText         `json:"message"`
-	Locations           []sarifLocation   `json:"locations"`
-	PartialFingerprints map[string]string `json:"partialFingerprints"`
-	Properties          map[string]any    `json:"properties,omitempty"`
+	RuleID              string             `json:"ruleId"`
+	RuleIndex           int                `json:"ruleIndex"`
+	Level               string             `json:"level"`
+	Message             sarifText          `json:"message"`
+	Locations           []sarifLocation    `json:"locations"`
+	PartialFingerprints map[string]string  `json:"partialFingerprints"`
+	Suppressions        []sarifSuppression `json:"suppressions,omitempty"`
+	Properties          map[string]any     `json:"properties,omitempty"`
+}
+
+// sarifSuppression marks a result as an accepted exception (a waiver).
+type sarifSuppression struct {
+	Kind          string         `json:"kind"`
+	Status        string         `json:"status"`
+	Justification string         `json:"justification"`
+	Properties    map[string]any `json:"properties,omitempty"`
 }
 
 type sarifLocation struct {
@@ -247,7 +256,9 @@ func sarifFingerprintFor(ruleID, host string) string {
 // result. Passing and skipped checks are not findings, so they are counted
 // in the run properties instead. A check that could not be evaluated is not
 // a finding either; it is reported as a tool execution notification so it
-// cannot be mistaken for a vulnerability.
+// cannot be mistaken for a vulnerability. A failing check covered by a waiver
+// in force stays in the log but carries an accepted suppression with the
+// waiver's reason, so tools show it as dismissed rather than open.
 func PrintAuditSARIF(w io.Writer, results []engine.AuditResult, meta RunMeta, standardKeys []string) error {
 	var (
 		sarifRules []sarifRule
@@ -256,6 +267,7 @@ func PrintAuditSARIF(w io.Writer, results []engine.AuditResult, meta RunMeta, st
 		notes      []sarifNotification
 		pass, fail int
 		skip, errs int
+		waived     int
 	)
 	ruleIndex := func(r rules.LoadedRule) int {
 		if i, ok := index[r.ID]; ok {
@@ -290,7 +302,11 @@ func PrintAuditSARIF(w io.Writer, results []engine.AuditResult, meta RunMeta, st
 			continue
 		}
 
-		fail++
+		if ar.Waived() {
+			waived++
+		} else {
+			fail++
+		}
 		text := r.Info.Name
 		if m := strings.TrimSpace(ar.Result.Message); m != "" {
 			text += ": " + m
@@ -318,6 +334,20 @@ func PrintAuditSARIF(w io.Writer, results []engine.AuditResult, meta RunMeta, st
 		if d := strings.TrimSpace(ar.Result.Detail); d != "" {
 			props["detail"] = d
 		}
+		var suppressions []sarifSuppression
+		if ar.Waiver != nil {
+			props["waiverExpires"] = ar.Waiver.ExpiresOn()
+			if ar.WaiverExpired {
+				props["waiverExpired"] = true
+			} else {
+				suppressions = []sarifSuppression{{
+					Kind:          "external",
+					Status:        "accepted",
+					Justification: ar.Waiver.Reason,
+					Properties:    map[string]any{"approvedBy": ar.Waiver.ApprovedBy, "expires": ar.Waiver.ExpiresOn()},
+				}}
+			}
+		}
 		findings = append(findings, sarifResult{
 			RuleID:              r.ID,
 			RuleIndex:           ruleIndex(r),
@@ -325,6 +355,7 @@ func PrintAuditSARIF(w io.Writer, results []engine.AuditResult, meta RunMeta, st
 			Message:             sarifText{Text: text},
 			Locations:           locations,
 			PartialFingerprints: map[string]string{sarifFingerprint: sarifFingerprintFor(r.ID, meta.Hostname)},
+			Suppressions:        suppressions,
 			Properties:          props,
 		})
 	}
@@ -342,6 +373,9 @@ func PrintAuditSARIF(w io.Writer, results []engine.AuditResult, meta RunMeta, st
 		"checks": map[string]int{
 			"total": len(results), "passed": pass, "failed": fail, "skipped": skip, "errored": errs,
 		},
+	}
+	if waived > 0 {
+		runProps["checks"].(map[string]int)["waived"] = waived
 	}
 	if meta.TemplatesVersion != "" {
 		runProps["templatesVersion"] = meta.TemplatesVersion

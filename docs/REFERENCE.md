@@ -234,8 +234,8 @@ examples:
 
 | Command | Key Flags |
 |---|---|
-| `hardness audit` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`/`--exclude-tags`, `-s`/`--severity`, `--severity-min`, `--id`, `--standard`, `--category`/`--type`, `--json`, `--jsonl`, `--sarif`, `--html FILE`, `--verbose`, `--silent`, `--no-banner`, `-nc`/`--no-color` |
-| `hardness fix` | `--id`, `--standard`, `--all`, `--include-high-risk`, `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--dry-run`, `--yes`/`-y`, `--data-dir`, `--no-banner`, `--silent`, `-nc` |
+| `hardness audit` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`/`--exclude-tags`, `-s`/`--severity`, `--severity-min`, `--id`, `--standard`, `--category`/`--type`, `--policy FILE`, `--json`, `--jsonl`, `--sarif`, `--html FILE`, `--verbose`, `--silent`, `--no-banner`, `-nc`/`--no-color` |
+| `hardness fix` | `--id`, `--standard`, `--policy FILE`, `--all`, `--include-high-risk`, `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--dry-run`, `--yes`/`-y`, `--data-dir`, `--no-banner`, `--silent`, `-nc` |
 | `hardness rollback` | `--run`, `--last`, `--id`, `-t`/`--templates`, `--rules-dir`, `--data-dir`, `--force` |
 | `hardness list` | `-t`/`--templates`, `--rules-dir`, `--tags`, `-etags`, `-s`, `--severity-min`, `--id`, `--standard`, `--category`/`--type`, `-tl`, `--json`, `--jsonl`, `--no-banner`, `-nc` |
 | `hardness lint` | `-t`/`--templates`, `--rules-dir`, `--strict`, `--silent` *(alias: `hardness validate`)* |
@@ -286,6 +286,28 @@ Standards:
 * **Lint.** `hardness lint` checks `cwe` IDs (`CWE-<number>`) and every ID under a known benchmark key (it must be a real control number of that benchmark). Keys it does not know, such as your own policy names, are not checked, and `--standard my-policy` filters on them like any other key.
 * **SARIF.** With `audit --sarif --standard ...` the run properties also carry the per-benchmark summary, and each mapping is a rule tag such as `external/cis-ubuntu-24.04/5.1.20`.
 * **Legacy `cis` key.** Some older templates also carry an unversioned `cis` key that cites the "CIS Distribution Independent Linux Benchmark" without a version. Those numbers have not been verified against any current benchmark, so hardness does not summarise them. Use the versioned keys.
+
+### Waivers (`--policy`)
+
+A waiver records that a check fails on purpose. `hardness audit --policy hardness-policy.yaml` reads it, and `hardness fix --policy ...` leaves waived checks alone.
+
+```yaml
+version: 1
+waivers:
+  - id: ssh-password-auth-disabled
+    reason: Legacy deploy tool needs password login until the key migration (OPS-123)
+    approved_by: haider
+    expires: 2027-03-01
+```
+
+* **Everything is required.** `id` (a template ID), `reason`, `approved_by` and `expires` (`YYYY-MM-DD`). A waiver must end, so an exception cannot quietly become permanent. Unknown fields are errors, so a typo such as `expiry:` never produces a waiver that does not expire. The file needs `version: 1`.
+* **Still reported, no longer a failure.** A failing check covered by a waiver in force shows as `WAIVED` with the reason and approver, is counted separately in the summary (`1 failed, 1 waived`), and does not make the run exit `1`. It stays out of the score and the findings count.
+* **Only failures are waived.** A waiver never hides a check that errored or was skipped. If the check now passes, `audit` says the waiver is no longer needed.
+* **Expiry.** A waiver applies through the whole of its `expires` day (local time). After that the check counts as failing again, and the message says the waiver expired. Waivers ending within 14 days are mentioned on stderr.
+* **`fix` respects it.** `hardness fix --policy ...` prints `SKIP ... waived until ...` and does not touch the system for a waived check. Once the waiver expires the fix applies again.
+* **Tamper protection.** hardness refuses a policy file that group or others can write to (`chmod go-w`), because anyone who can edit it could hide findings. A waiver for an unknown template ID is a warning, not silence.
+* **Machine output.** In `--json` / `--jsonl` a waived check has `"status": "waived"` and a `waiver` object (`reason`, `approved_by`, `expires`, `expired`). If the waiver has lapsed the status stays `"fail"` and `waiver.expired` is `true`. In `--sarif` the result stays in the log with an `accepted` suppression carrying the reason, so code-scanning tools show it as dismissed. `--silent` and silent JSONL list real failures only. The HTML report has a separate "Waived checks" table.
+* **Standards.** In the `--standard` summary a control whose failing check is waived is counted as waived, not failed.
 
 ---
 

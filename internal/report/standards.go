@@ -21,11 +21,12 @@ type StandardSummary struct {
 	// Mapped is the number of distinct controls with at least one mapped
 	// check in the run.
 	Mapped int
-	// Pass, Fail, Error and Skip split Mapped by outcome. A control fails if
-	// any of its mapped checks failed, errors if one errored and none failed,
-	// passes if at least one passed and none failed or errored, and is
-	// skipped when every mapped check was skipped.
-	Pass, Fail, Error, Skip int
+	// Pass, Fail, Waived, Error and Skip split Mapped by outcome. A control
+	// fails if any of its mapped checks failed (and was not waived), errors
+	// if one errored and none failed, is waived if a failing check is covered
+	// by a waiver in force, passes if at least one passed and none of the
+	// above applies, and is skipped when every mapped check was skipped.
+	Pass, Fail, Waived, Error, Skip int
 }
 
 // SummarizeStandards builds one summary per requested standard key, in the
@@ -38,7 +39,7 @@ func SummarizeStandards(results []engine.AuditResult, keys []string) []StandardS
 			continue
 		}
 		// per control: which statuses were seen
-		type seen struct{ pass, fail, err, skip bool }
+		type seen struct{ pass, fail, waived, err, skip bool }
 		controls := map[string]*seen{}
 		for _, r := range results {
 			for k, ids := range r.Rule.Info.Classification {
@@ -55,7 +56,11 @@ func SummarizeStandards(results []engine.AuditResult, keys []string) []StandardS
 					case actions.StatusPass:
 						s.pass = true
 					case actions.StatusFail:
-						s.fail = true
+						if r.Waived() {
+							s.waived = true
+						} else {
+							s.fail = true
+						}
 					case actions.StatusSkip:
 						s.skip = true
 					default:
@@ -71,6 +76,8 @@ func SummarizeStandards(results []engine.AuditResult, keys []string) []StandardS
 				sum.Fail++
 			case s.err:
 				sum.Error++
+			case s.waived:
+				sum.Waived++
 			case s.pass:
 				sum.Pass++
 			default:
@@ -108,6 +115,9 @@ func PrintStandardsHuman(w io.Writer, sums []StandardSummary, color bool) {
 			formatFindingCount(s.Pass, "pass", colorGreen, color),
 			formatFindingCount(s.Fail, "fail", colorRed, color),
 			formatFindingCount(s.Skip, "skipped", colorGray, color))
+		if s.Waived > 0 {
+			fmt.Fprintf(w, ", %s", formatFindingCount(s.Waived, "waived", colorCyan, color))
+		}
 		if s.Error > 0 {
 			fmt.Fprintf(w, ", %s", formatFindingCount(s.Error, "errored", colorYellow, color))
 		}
@@ -128,6 +138,7 @@ func standardsProperties(sums []StandardSummary) []map[string]any {
 			"controlsWithChecks":  s.Mapped,
 			"pass":                s.Pass,
 			"fail":                s.Fail,
+			"waived":              s.Waived,
 			"skipped":             s.Skip,
 			"errored":             s.Error,
 		})

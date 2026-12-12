@@ -13,6 +13,7 @@ import (
 	"github.com/haidersama/hardness/internal/actions"
 	"github.com/haidersama/hardness/internal/banner"
 	"github.com/haidersama/hardness/internal/engine"
+	"github.com/haidersama/hardness/internal/policy"
 	"github.com/haidersama/hardness/internal/report"
 	"github.com/haidersama/hardness/internal/tmplstore"
 )
@@ -88,6 +89,7 @@ func Audit(args []string) error {
 	silentFlag := fs.Bool("silent", false, "only print failing/errored checks and omit the summary")
 	verboseFlag := fs.Bool("verbose", false, "print technical detail lines under each check")
 	htmlFlag := fs.String("html", "", "also write a self-contained HTML report to `file` (full results, regardless of --silent)")
+	policyFlag := fs.String("policy", "", policyFlagHelp)
 	noBannerFlag := fs.Bool("no-banner", false, "skip printing the startup banner")
 	noUpdateCheck := registerUpdateCheckFlag(fs)
 	var noColor bool
@@ -97,7 +99,9 @@ func Audit(args []string) error {
 		fmt.Fprintln(os.Stderr, `usage: hardness audit [flags]
 
 Runs every matching template's detect step (from templates/audit and
-templates/fix) and reports pass/fail/skip. Never modifies the system.`)
+templates/fix) and reports pass/fail/skip. Never modifies the system.
+With --policy, failing checks covered by a waiver in force are reported as
+WAIVED and do not make the run fail.`)
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
@@ -115,6 +119,10 @@ templates/fix) and reports pass/fail/skip. Never modifies the system.`)
 	if err != nil {
 		return err
 	}
+	pol, err := loadPolicy(*policyFlag, &tf, os.Stderr)
+	if err != nil {
+		return err
+	}
 
 	banner.PrintInteractive(os.Stdout, report.UseColor(noColor), *silentFlag || *noBannerFlag || machine)
 	if !*silentFlag && !machine {
@@ -122,6 +130,14 @@ templates/fix) and reports pass/fail/skip. Never modifies the system.`)
 	}
 
 	results := engine.RunAudit(filtered)
+	if pol != nil {
+		var rep policy.Report
+		now := time.Now()
+		results, rep = pol.Apply(results, now)
+		if !*silentFlag {
+			printPolicyNotes(os.Stderr, rep, now)
+		}
+	}
 
 	if *htmlFlag != "" {
 		if err := writeHTMLReport(*htmlFlag, results); err != nil {
@@ -134,10 +150,10 @@ templates/fix) and reports pass/fail/skip. Never modifies the system.`)
 
 	var fail, errs int
 	for _, r := range results {
-		switch r.Result.Status {
-		case actions.StatusFail:
+		switch {
+		case r.Failing():
 			fail++
-		case actions.StatusError:
+		case r.Result.Status == actions.StatusError:
 			errs++
 		}
 	}

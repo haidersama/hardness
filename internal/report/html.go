@@ -25,7 +25,7 @@ type HTMLMeta struct {
 
 // htmlSummary holds the headline numbers shown at the top of the report.
 type htmlSummary struct {
-	Pass, Fail, Skip, Err, Total int
+	Pass, Fail, Skip, Err, Waived, Total int
 	// Score is the share of applicable checks (pass + fail + error) that
 	// passed, 0-100. HasScore is false when nothing was applicable.
 	Score    int
@@ -53,6 +53,10 @@ type htmlCheck struct {
 	Remediation string
 	References  []string
 	Community   bool
+	// Waiver details, set only for a failing check covered by a waiver.
+	WaiverReason string
+	WaiverBy     string
+	WaiverUntil  string
 }
 
 type htmlPage struct {
@@ -62,6 +66,7 @@ type htmlPage struct {
 	Findings []htmlCheck // failed and errored checks, most severe first
 	Passed   []htmlCheck
 	Skipped  []htmlCheck
+	Waived   []htmlCheck // failing checks covered by a waiver in force
 }
 
 var htmlSeverityOrder = []rules.Severity{
@@ -73,7 +78,7 @@ var htmlSeverityOrder = []rules.Severity{
 }
 
 func toHTMLCheck(r engine.AuditResult) htmlCheck {
-	return htmlCheck{
+	c := htmlCheck{
 		ID:          r.Rule.ID,
 		Name:        r.Rule.Info.Name,
 		Category:    string(r.Rule.Category),
@@ -86,6 +91,11 @@ func toHTMLCheck(r engine.AuditResult) htmlCheck {
 		References:  r.Rule.Info.References,
 		Community:   r.Rule.Trust == rules.TrustCommunity,
 	}
+	if r.Waived() {
+		c.Status, c.StatusClass = "WAIVED", "waived"
+		c.WaiverReason, c.WaiverBy, c.WaiverUntil = r.Waiver.Reason, r.Waiver.ApprovedBy, r.Waiver.ExpiresOn()
+	}
+	return c
 }
 
 func buildHTMLPage(results []engine.AuditResult, meta HTMLMeta) htmlPage {
@@ -114,6 +124,11 @@ func buildHTMLPage(results []engine.AuditResult, meta HTMLMeta) htmlPage {
 			sum.Pass++
 			page.Passed = append(page.Passed, c)
 		case actions.StatusFail:
+			if r.Waived() {
+				sum.Waived++
+				page.Waived = append(page.Waived, c)
+				break
+			}
 			sum.Fail++
 			failBySev[r.Rule.Info.Severity]++
 			page.Findings = append(page.Findings, c)
@@ -194,12 +209,12 @@ text-align:center;line-height:1.1;font-size:26px;font-weight:700}
 .stats{display:flex;gap:10px;flex-wrap:wrap;flex:1}
 .stat{flex:1;min-width:96px;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .stat b{display:block;font-size:22px}
-.stat.pass b{color:var(--good)}.stat.fail b{color:var(--bad)}.stat.error b{color:var(--warn)}.stat.skip b{color:var(--gray)}
+.stat.waived b{color:var(--info)}.stat.pass b{color:var(--good)}.stat.fail b{color:var(--bad)}.stat.error b{color:var(--warn)}.stat.skip b{color:var(--gray)}
 .sev{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .badge{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;border:1px solid currentColor}
 .badge.critical{color:var(--crit)}.badge.high{color:var(--bad)}.badge.medium{color:var(--warn)}
 .badge.low{color:var(--info)}.badge.info,.badge.skip{color:var(--gray)}
-.badge.pass{color:var(--good)}.badge.fail{color:var(--bad)}.badge.error{color:var(--warn)}
+.badge.waived{color:var(--info)}.badge.pass{color:var(--good)}.badge.fail{color:var(--bad)}.badge.error{color:var(--warn)}
 .badge.zero{opacity:.45}
 .finding{margin-bottom:12px;border-left:4px solid var(--gray)}
 .finding.critical{border-left-color:var(--crit)}.finding.high{border-left-color:var(--bad)}
@@ -241,6 +256,7 @@ footer{margin-top:36px;color:var(--muted);font-size:12px}
 <div class="stat fail"><b>{{.Summary.Fail}}</b>failed</div>
 <div class="stat error"><b>{{.Summary.Err}}</b>errored</div>
 <div class="stat skip"><b>{{.Summary.Skip}}</b>skipped</div>
+{{if .Summary.Waived}}<div class="stat waived"><b>{{.Summary.Waived}}</b>waived</div>{{end}}
 </div>
 <div class="sev">
 {{range .Summary.BySeverity}}<span class="badge {{.Severity}}{{if eq .Count 0}} zero{{end}}">{{.Count}} {{.Severity}}</span>{{end}}
@@ -264,6 +280,16 @@ footer{margin-top:36px;color:var(--muted);font-size:12px}
 {{if .Remediation}}<div class="fix mono"><b>Fix:</b> {{.Remediation}}</div>{{end}}
 {{if .References}}<ul class="refs">{{range .References}}<li><a href="{{.}}" rel="noopener noreferrer">{{.}}</a></li>{{end}}</ul>{{end}}
 </article>
+{{end}}
+
+{{if .Waived}}
+<details open>
+<summary>Waived checks ({{len .Waived}}) - accepted exceptions, not counted as failures</summary>
+<table>
+<tr><th>Check</th><th>Severity</th><th>Result</th><th>Reason</th><th>Approved by</th><th>Until</th></tr>
+{{range .Waived}}<tr><td class="mono">{{.ID}}</td><td>{{.Severity}}</td><td>{{.Message}}</td><td>{{.WaiverReason}}</td><td>{{.WaiverBy}}</td><td>{{.WaiverUntil}}</td></tr>
+{{end}}</table>
+</details>
 {{end}}
 
 {{if .Passed}}
