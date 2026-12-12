@@ -1,0 +1,64 @@
+id: auth-login-defs-log-unkfail-disabled
+info:
+  name: "Unknown usernames are not logged on failed logins (LOG_UNKFAIL_ENAB)"
+  author: hardness
+  description: >
+    People often type their password at the username prompt. If failed
+    logins for unknown usernames are logged in full, those passwords end up
+    in log files that other users or log collectors can read.
+  severity: medium
+  remediation: >
+    Set 'LOG_UNKFAIL_ENAB no' in /etc/login.defs.
+  references:
+    - "login.defs(5) manual page"
+  classification:
+    cwe: ["CWE-532"]
+  tags: [auth, passwords, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/login.defs"
+  key: "LOG_UNKFAIL_ENAB"
+  desired: "no"
+  if_unset: "pass"
+  if_missing: "skip"
+  pass_message: "unknown usernames are not written to the failure log"
+  fail_message: "failed logins log unknown usernames, which can expose mistyped passwords"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/login.defs"
+  match_pattern: '^\s*LOG_UNKFAIL_ENAB\s'
+  desired_line: "LOG_UNKFAIL_ENAB no"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/login.defs"
+  match_pattern: '^\s*LOG_UNKFAIL_ENAB\s'
+  desired_line: "LOG_UNKFAIL_ENAB no"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "LOG_UNKFAIL_ENAB no\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  LOG_UNKFAIL_ENAB\tno  # reviewed\r\n"
+  - name: "non-compliant value yes fails"
+    expect: fail
+    content: "LOG_UNKFAIL_ENAB yes\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "LOG_UNKFAIL_ENAB no\nLOG_UNKFAIL_ENAB yes\n"
+  - name: "unset uses the compliant default"
+    expect: pass
+    content: ""
+  - name: "commented-out line uses the compliant default"
+    expect: pass
+    content: "# LOG_UNKFAIL_ENAB no\n"
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

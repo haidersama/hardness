@@ -1,0 +1,39 @@
+id: perm-etc-sysctl-d
+info:
+  name: "/etc/sysctl.d directory permissions"
+  author: hardness
+  description: >
+    Files in /etc/sysctl.d are applied as root at boot. A writable directory
+    lets a local user switch off kernel protections such as ASLR or ptrace
+    restrictions. The fix only removes permission bits, so a stricter mode
+    is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0755 or stricter on /etc/sysctl.d
+    (chown root:root /etc/sysctl.d; chmod 0755 /etc/sysctl.d).
+  references:
+    - "sysctl.d(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/sysctl.d"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/sysctl.d permissions are 0755 or stricter"
+  fail_message: "/etc/sysctl.d permissions are looser than 0755 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/sysctl.d"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/sysctl.d"

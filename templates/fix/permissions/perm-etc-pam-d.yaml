@@ -1,0 +1,39 @@
+id: perm-etc-pam-d
+info:
+  name: "/etc/pam.d directory permissions"
+  author: hardness
+  description: >
+    The files in /etc/pam.d decide who may log in, use sudo or change
+    passwords. A writable directory lets a local user replace a PAM stack
+    and bypass authentication or capture passwords. The fix only removes
+    permission bits, so a stricter mode is never loosened.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0755 or stricter on /etc/pam.d
+    (chown root:root /etc/pam.d; chmod 0755 /etc/pam.d).
+  references:
+    - "pam(8) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/pam.d"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/pam.d permissions are 0755 or stricter"
+  fail_message: "/etc/pam.d permissions are looser than 0755 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/pam.d"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/pam.d"

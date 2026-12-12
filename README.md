@@ -2,7 +2,7 @@
 
 **Check your Linux server's security, fix what's wrong, and undo any change with one command.**
 
-`hardness` is a single program you run on a Linux server. It checks 123 common security settings (SSH, passwords, file permissions, kernel settings and more), tells you what is weak, and can fix it for you. Every change it makes is backed up, so you can roll it back at any time.
+`hardness` is a single program you run on a Linux server. It checks 323 common security settings (SSH, passwords, file permissions, kernel settings and more), tells you what is weak, and can fix it for you. Every change it makes is backed up, so you can roll it back at any time.
 
 > [!NOTE]
 > **Beta (`v0.1.0`).** The core is tested, but the project is still young. Preview changes with `--dry-run` and try fixes on a test server before production.
@@ -156,7 +156,7 @@ Downloads are verified (SHA-256) and every check is validated before it is used.
 
 ## Learn more
 
-- [Technical reference](docs/REFERENCE.md): safety design, all 123 checks, every command-line flag, architecture and testing
+- [Technical reference](docs/REFERENCE.md): safety design, all 323 checks, every command-line flag, architecture and testing
 - [Writing your own checks](docs/TEMPLATE_GUIDE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Contributing](CONTRIBUTING.md)

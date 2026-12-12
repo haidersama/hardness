@@ -1,0 +1,35 @@
+id: sysctl-ctrl-alt-del-disabled
+info:
+  name: "Ctrl-Alt-Delete does not reboot the kernel directly"
+  author: hardness
+  description: >
+    When kernel.ctrl-alt-del is 1 the kernel reboots immediately on
+    Ctrl-Alt-Delete without a clean shutdown. Anyone with console access (or
+    a hypervisor console) can then cause an unclean reboot, which can
+    corrupt data and drops the server's protections for a while.
+  severity: low
+  remediation: >
+    Set kernel.ctrl-alt-del = 0 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "Linux kernel documentation: sysctl/kernel (ctrl-alt-del)"
+  classification:
+    cwe: ["CWE-749"]
+  tags: [sysctl, kernel, linux]
+
+detect:
+  type: "sysctl"
+  key: "kernel.ctrl-alt-del"
+  desired: "0"
+  if_missing: "skip"
+  pass_message: "Ctrl-Alt-Delete is handled by init, not an immediate kernel reboot"
+  fail_message: "Ctrl-Alt-Delete triggers an immediate unclean kernel reboot"
+
+fix:
+  type: "sysctl"
+  key: "kernel.ctrl-alt-del"
+  desired: "0"
+
+rollback:
+  type: "sysctl"
+  key: "kernel.ctrl-alt-del"
+  desired: "0"

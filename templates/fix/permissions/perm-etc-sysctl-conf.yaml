@@ -1,0 +1,39 @@
+id: perm-etc-sysctl-conf
+info:
+  name: "/etc/sysctl.conf permissions"
+  author: hardness
+  description: >
+    Settings in /etc/sysctl.conf are applied as root at boot. A writable
+    file lets a local user switch off kernel protections such as ASLR or
+    ptrace restrictions. The fix only removes permission bits, so a stricter
+    mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on /etc/sysctl.conf
+    (chown root:root /etc/sysctl.conf; chmod 0644 /etc/sysctl.conf).
+  references:
+    - "sysctl.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/sysctl.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/sysctl.conf permissions are 0644 or stricter"
+  fail_message: "/etc/sysctl.conf permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/sysctl.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/sysctl.conf"

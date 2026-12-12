@@ -1,0 +1,39 @@
+id: perm-etc-login-defs
+info:
+  name: "/etc/login.defs permissions"
+  author: hardness
+  description: >
+    login.defs sets password aging, the default umask and the hash algorithm
+    for new accounts. A writable file lets a local user weaken these
+    settings for every future account. The fix only removes permission bits,
+    so a stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on /etc/login.defs
+    (chown root:root /etc/login.defs; chmod 0644 /etc/login.defs).
+  references:
+    - "login.defs(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/login.defs"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/login.defs permissions are 0644 or stricter"
+  fail_message: "/etc/login.defs permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/login.defs"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/login.defs"

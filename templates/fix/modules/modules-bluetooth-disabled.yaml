@@ -1,0 +1,77 @@
+id: modules-bluetooth-disabled
+info:
+  name: "Kernel module bluetooth cannot be loaded"
+  author: hardness
+  description: >
+    bluetooth is the Bluetooth stack, a wireless attack surface that is
+    reachable without any network login. Servers almost never need it, and
+    the kernel loads modules on demand, so an unprivileged local user can
+    trigger an unneeded driver simply by requesting the protocol or mounting
+    an image; every extra driver is kernel attack surface. The fix writes
+    its own drop-in (/etc/modprobe.d/hardness-bluetooth.conf); a module
+    already blocked by an 'install bluetooth /bin/false' (or /bin/true) rule
+    in any modprobe.d file passes without changes. Do not apply this on a
+    host that uses Bluetooth keyboards, mice or audio.
+  severity: low
+  remediation: >
+    Add 'install bluetooth /bin/false' (and optionally 'blacklist
+    bluetooth') to a file in /etc/modprobe.d/, then unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+bluetooth\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "bluetooth is blocked from loading by a modprobe.d install rule"
+  fail_message: "bluetooth can still be loaded (no 'install bluetooth /bin/false' rule in modprobe.d)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-bluetooth.conf"
+  match_pattern: '^\s*install\s+bluetooth\s'
+  desired_line: "install bluetooth /bin/false"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-bluetooth.conf"
+  match_pattern: '^\s*install\s+bluetooth\s'
+  desired_line: "install bluetooth /bin/false"
+
+post_fix_note: "This stops future loads only. If bluetooth is already loaded, unload it with 'modprobe -r bluetooth' or reboot, and refresh the initramfs ('update-initramfs -u' or 'dracut -f') if it is included there."
+
+examples:
+  - name: "false rule passes"
+    expect: pass
+    content: "install bluetooth /bin/false\n"
+  - name: "legacy true rule passes"
+    expect: pass
+    content: "# hardening\ninstall bluetooth /usr/bin/true\n"
+  - name: "extra whitespace and crlf passes"
+    expect: pass
+    content: "blacklist bluetooth\r\n  install\tbluetooth  /bin/false  \r\n"
+  - name: "blacklist only fails"
+    expect: fail
+    content: "blacklist bluetooth\n"
+  - name: "different command fails"
+    expect: fail
+    content: "install bluetooth /sbin/modprobe --ignore-install bluetooth\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "# install bluetooth /bin/false\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no modprobe.d files skips"
+    expect: skip
+    missing: true
+    content: ""

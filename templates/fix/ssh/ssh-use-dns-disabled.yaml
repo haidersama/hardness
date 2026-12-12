@@ -1,0 +1,51 @@
+id: ssh-use-dns-disabled
+info:
+  name: "SSH UseDNS disabled"
+  author: hardness
+  description: >
+    With UseDNS on, sshd resolves the client's name and compares it with the
+    connecting address. The checks add login delay, give an attacker who
+    controls the client's reverse DNS a way to influence host-based rules,
+    and make logins depend on DNS being up.
+  severity: low
+  remediation: >
+    Set 'UseDNS no' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [ssh, linux]
+
+detect:
+  type: "ssh-directive"
+  key: "UseDNS"
+  desired: "no"
+  pass_message: "SSH UseDNS is disabled"
+  fail_message: "SSH UseDNS is enabled"
+
+fix:
+  type: "ssh-directive"
+  key: "UseDNS"
+  desired: "no"
+
+rollback:
+  type: "ssh-directive"
+  key: "UseDNS"
+  desired: "no"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect. Keep an existing session open and test a new login first."
+
+examples:
+  - name: "explicit no passes"
+    expect: pass
+    content: "UseDNS no\n"
+  - name: "OpenSSH default passes"
+    expect: pass
+    content: "Port 22\n"
+  - name: "explicit yes fails"
+    expect: fail
+    content: "UseDNS yes\n"
+  - name: "missing sshd config skips"
+    expect: skip
+    missing: true
+    content: ""

@@ -1,0 +1,64 @@
+id: packages-dnf-gpgcheck-enabled
+info:
+  name: "dnf verifies package signatures (gpgcheck=1)"
+  author: hardness
+  description: >
+    With gpgcheck off, dnf installs packages without verifying who signed
+    them. Anyone who can tamper with a mirror, proxy or download path can
+    then install malicious software as root.
+  severity: high
+  remediation: >
+    Set 'gpgcheck=1' in the [main] section of /etc/dnf/dnf.conf.
+  references:
+    - "dnf.conf(5) manual page"
+  classification:
+    cwe: ["CWE-494"]
+  tags: [packages, dnf, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/dnf/dnf.conf"
+  key: "gpgcheck"
+  desired: "1"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "dnf checks package signatures"
+  fail_message: "dnf does not check package signatures"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/dnf/dnf.conf"
+  match_pattern: '^\s*gpgcheck\s*='
+  desired_line: "gpgcheck=1"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/dnf/dnf.conf"
+  match_pattern: '^\s*gpgcheck\s*='
+  desired_line: "gpgcheck=1"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "gpgcheck=1\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  gpgcheck=1  # reviewed\r\n"
+  - name: "non-compliant value 0 fails"
+    expect: fail
+    content: "gpgcheck=0\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "gpgcheck=1\ngpgcheck=0\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# gpgcheck=1\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

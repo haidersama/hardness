@@ -1,0 +1,44 @@
+id: perm-var-log-journal
+info:
+  name: "/var/log/journal directory permissions"
+  author: hardness
+  description: >
+    /var/log/journal holds the persistent systemd journal. A group- or
+    world-writable directory lets a local user tamper with or delete the
+    stored logs. Owner root and group root/systemd-journal are accepted so
+    the usual distribution defaults pass. The fix only removes permission
+    bits, so a stricter mode is never loosened.
+  severity: low
+  remediation: >
+    Set ownership to root:root and mode 2755 or stricter on /var/log/journal
+    (chown root:root /var/log/journal; chmod 2755 /var/log/journal).
+  references:
+    - "journald.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/var/log/journal"
+  max_mode: "2755"
+  owner: "root"
+  group:
+    - "root"
+    - "systemd-journal"
+  if_missing: "skip"
+  pass_message: "/var/log/journal permissions are 2755 or stricter"
+  fail_message: "/var/log/journal permissions are looser than 2755 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/var/log/journal"
+  max_mode: "2755"
+  owner: "root"
+  group:
+    - "root"
+    - "systemd-journal"
+
+rollback:
+  type: "file-permission"
+  path: "/var/log/journal"

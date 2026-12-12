@@ -1,0 +1,77 @@
+id: modules-can-disabled
+info:
+  name: "Kernel module can cannot be loaded"
+  author: hardness
+  description: >
+    can is the Controller Area Network (CAN bus) protocol family. Servers
+    almost never need it, and the kernel loads modules on demand, so an
+    unprivileged local user can trigger an unneeded driver simply by
+    requesting the protocol or mounting an image; every extra driver is
+    kernel attack surface. The fix writes its own drop-in
+    (/etc/modprobe.d/hardness-can.conf); a module already blocked by an
+    'install can /bin/false' (or /bin/true) rule in any modprobe.d file
+    passes without changes. Do not apply this on a host that talks to CAN
+    hardware, such as an embedded or automotive gateway.
+  severity: low
+  remediation: >
+    Add 'install can /bin/false' (and optionally 'blacklist can') to a file
+    in /etc/modprobe.d/, then unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+can\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "can is blocked from loading by a modprobe.d install rule"
+  fail_message: "can can still be loaded (no 'install can /bin/false' rule in modprobe.d)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-can.conf"
+  match_pattern: '^\s*install\s+can\s'
+  desired_line: "install can /bin/false"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-can.conf"
+  match_pattern: '^\s*install\s+can\s'
+  desired_line: "install can /bin/false"
+
+post_fix_note: "This stops future loads only. If can is already loaded, unload it with 'modprobe -r can' or reboot, and refresh the initramfs ('update-initramfs -u' or 'dracut -f') if it is included there."
+
+examples:
+  - name: "false rule passes"
+    expect: pass
+    content: "install can /bin/false\n"
+  - name: "legacy true rule passes"
+    expect: pass
+    content: "# hardening\ninstall can /usr/bin/true\n"
+  - name: "extra whitespace and crlf passes"
+    expect: pass
+    content: "blacklist can\r\n  install\tcan  /bin/false  \r\n"
+  - name: "blacklist only fails"
+    expect: fail
+    content: "blacklist can\n"
+  - name: "different command fails"
+    expect: fail
+    content: "install can /sbin/modprobe --ignore-install can\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "# install can /bin/false\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no modprobe.d files skips"
+    expect: skip
+    missing: true
+    content: ""

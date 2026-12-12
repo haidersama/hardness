@@ -1,0 +1,65 @@
+id: audit-auditd-log-format-enriched
+info:
+  name: "Audit records include resolved user and group names (log_format)"
+  author: hardness
+  description: >
+    The RAW format stores only numeric IDs. If an account is later deleted
+    or renumbered, the ID can no longer be tied to a person. ENRICHED adds
+    the names at the time of the event.
+  severity: low
+  remediation: >
+    Set 'log_format = ENRICHED' in /etc/audit/auditd.conf and restart
+    auditd.
+  references:
+    - "auditd.conf(5) manual page"
+  classification:
+    cwe: ["CWE-778"]
+  tags: [audit, logging, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/audit/auditd.conf"
+  key: "log_format"
+  desired: "ENRICHED"
+  if_unset: "pass"
+  if_missing: "skip"
+  pass_message: "audit records are ENRICHED"
+  fail_message: "audit records use the RAW format and lose user names"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/audit/auditd.conf"
+  match_pattern: '^\s*log_format\s*='
+  desired_line: "log_format = ENRICHED"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/audit/auditd.conf"
+  match_pattern: '^\s*log_format\s*='
+  desired_line: "log_format = ENRICHED"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "log_format = ENRICHED\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  log_format = ENRICHED  # reviewed\r\n"
+  - name: "non-compliant value RAW fails"
+    expect: fail
+    content: "log_format = RAW\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "log_format = ENRICHED\nlog_format = RAW\n"
+  - name: "unset uses the compliant default"
+    expect: pass
+    content: ""
+  - name: "commented-out line uses the compliant default"
+    expect: pass
+    content: "# log_format = ENRICHED\n"
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

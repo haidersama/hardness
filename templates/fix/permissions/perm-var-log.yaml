@@ -1,0 +1,47 @@
+id: perm-var-log
+info:
+  name: "/var/log directory permissions"
+  author: hardness
+  description: >
+    /var/log holds the system's logs. A group- or world-writable directory
+    lets a local user delete or replace log files, or swap one for a symlink
+    that makes a root-run logger overwrite a file of their choice. Owner
+    root and group root/syslog/adm are accepted so the usual distribution
+    defaults pass. The fix only removes permission bits, so a stricter mode
+    is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0755 or stricter on /var/log (chown
+    root:root /var/log; chmod 0755 /var/log).
+  references:
+    - "hier(7) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/var/log"
+  max_mode: "0755"
+  owner: "root"
+  group:
+    - "root"
+    - "syslog"
+    - "adm"
+  if_missing: "skip"
+  pass_message: "/var/log permissions are 0755 or stricter"
+  fail_message: "/var/log permissions are looser than 0755 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/var/log"
+  max_mode: "0755"
+  owner: "root"
+  group:
+    - "root"
+    - "syslog"
+    - "adm"
+
+rollback:
+  type: "file-permission"
+  path: "/var/log"

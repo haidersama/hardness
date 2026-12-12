@@ -1,0 +1,51 @@
+id: ssh-compression-disabled
+info:
+  name: "SSH compression disabled"
+  author: hardness
+  description: >
+    Compression before authentication has been the root of past sshd
+    vulnerabilities, and compressed data mixed with attacker-controlled
+    input can leak information (CRIME-style attacks). Turning it off removes
+    the risk for a negligible speed cost on modern links.
+  severity: low
+  remediation: >
+    Set 'Compression no' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [ssh, linux]
+
+detect:
+  type: "ssh-directive"
+  key: "Compression"
+  desired: "no"
+  pass_message: "SSH Compression is disabled"
+  fail_message: "SSH Compression is enabled"
+
+fix:
+  type: "ssh-directive"
+  key: "Compression"
+  desired: "no"
+
+rollback:
+  type: "ssh-directive"
+  key: "Compression"
+  desired: "no"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect. Keep an existing session open and test a new login first."
+
+examples:
+  - name: "explicit no passes"
+    expect: pass
+    content: "Compression no\n"
+  - name: "explicit yes fails"
+    expect: fail
+    content: "Compression yes\n"
+  - name: "default fails"
+    expect: fail
+    content: "Port 22\n"
+  - name: "missing sshd config skips"
+    expect: skip
+    missing: true
+    content: ""

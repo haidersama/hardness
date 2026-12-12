@@ -1,0 +1,44 @@
+id: perm-var-log-wtmp
+info:
+  name: "/var/log/wtmp permissions"
+  author: hardness
+  description: >
+    wtmp records every login and logout. If it is writable by other users,
+    an intruder can edit the history of who was logged in and when. Owner
+    root and group root/utmp are accepted so the usual distribution defaults
+    pass. The fix only removes permission bits, so a stricter mode is never
+    loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0664 or stricter on /var/log/wtmp
+    (chown root:root /var/log/wtmp; chmod 0664 /var/log/wtmp).
+  references:
+    - "utmp(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/var/log/wtmp"
+  max_mode: "0664"
+  owner: "root"
+  group:
+    - "root"
+    - "utmp"
+  if_missing: "skip"
+  pass_message: "/var/log/wtmp permissions are 0664 or stricter"
+  fail_message: "/var/log/wtmp permissions are looser than 0664 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/var/log/wtmp"
+  max_mode: "0664"
+  owner: "root"
+  group:
+    - "root"
+    - "utmp"
+
+rollback:
+  type: "file-permission"
+  path: "/var/log/wtmp"

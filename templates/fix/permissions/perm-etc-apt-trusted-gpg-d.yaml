@@ -1,0 +1,40 @@
+id: perm-etc-apt-trusted-gpg-d
+info:
+  name: "/etc/apt/trusted.gpg.d directory permissions"
+  author: hardness
+  description: >
+    Keys in this directory decide which package repositories apt trusts. A
+    writable directory lets an attacker add their own signing key and then
+    push malicious packages that apt installs as root. The fix only removes
+    permission bits, so a stricter mode is never loosened.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0755 or stricter on
+    /etc/apt/trusted.gpg.d (chown root:root /etc/apt/trusted.gpg.d; chmod
+    0755 /etc/apt/trusted.gpg.d).
+  references:
+    - "apt-secure(8) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/apt/trusted.gpg.d"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/apt/trusted.gpg.d permissions are 0755 or stricter"
+  fail_message: "/etc/apt/trusted.gpg.d permissions are looser than 0755 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/apt/trusted.gpg.d"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/apt/trusted.gpg.d"

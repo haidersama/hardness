@@ -1,0 +1,68 @@
+id: auth-login-defs-login-timeout
+info:
+  name: "Login prompt times out within 60 seconds (LOGIN_TIMEOUT)"
+  author: hardness
+  description: >
+    LOGIN_TIMEOUT is how long login(1) waits for a user to finish typing
+    credentials. An unattended prompt that never times out can be left for
+    someone else to use, and holds a terminal indefinitely.
+  severity: low
+  remediation: >
+    Set 'LOGIN_TIMEOUT 60' (or lower) in /etc/login.defs.
+  references:
+    - "login.defs(5) manual page"
+  classification:
+    cwe: ["CWE-613"]
+  tags: [auth, passwords, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/login.defs"
+  key: "LOGIN_TIMEOUT"
+  op: "le"
+  desired: "60"
+  if_unset: "pass"
+  if_missing: "skip"
+  pass_message: "LOGIN_TIMEOUT is 60 seconds or less"
+  fail_message: "LOGIN_TIMEOUT is longer than 60 seconds"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/login.defs"
+  match_pattern: '^\s*LOGIN_TIMEOUT\s'
+  desired_line: "LOGIN_TIMEOUT 60"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/login.defs"
+  match_pattern: '^\s*LOGIN_TIMEOUT\s'
+  desired_line: "LOGIN_TIMEOUT 60"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "LOGIN_TIMEOUT 60\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  LOGIN_TIMEOUT\t60  # reviewed\r\n"
+  - name: "compliant value 30 passes"
+    expect: pass
+    content: "LOGIN_TIMEOUT 30\n"
+  - name: "non-compliant value 600 fails"
+    expect: fail
+    content: "LOGIN_TIMEOUT 600\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "LOGIN_TIMEOUT 60\nLOGIN_TIMEOUT 600\n"
+  - name: "unset uses the compliant default"
+    expect: pass
+    content: ""
+  - name: "commented-out line uses the compliant default"
+    expect: pass
+    content: "# LOGIN_TIMEOUT 60\n"
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

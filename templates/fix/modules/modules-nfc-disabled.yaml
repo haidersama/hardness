@@ -1,0 +1,76 @@
+id: modules-nfc-disabled
+info:
+  name: "Kernel module nfc cannot be loaded"
+  author: hardness
+  description: >
+    nfc is the Near Field Communication (NFC) stack. Servers almost never
+    need it, and the kernel loads modules on demand, so an unprivileged
+    local user can trigger an unneeded driver simply by requesting the
+    protocol or mounting an image; every extra driver is kernel attack
+    surface. The fix writes its own drop-in
+    (/etc/modprobe.d/hardness-nfc.conf); a module already blocked by an
+    'install nfc /bin/false' (or /bin/true) rule in any modprobe.d file
+    passes without changes.
+  severity: low
+  remediation: >
+    Add 'install nfc /bin/false' (and optionally 'blacklist nfc') to a file
+    in /etc/modprobe.d/, then unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+nfc\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "nfc is blocked from loading by a modprobe.d install rule"
+  fail_message: "nfc can still be loaded (no 'install nfc /bin/false' rule in modprobe.d)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-nfc.conf"
+  match_pattern: '^\s*install\s+nfc\s'
+  desired_line: "install nfc /bin/false"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-nfc.conf"
+  match_pattern: '^\s*install\s+nfc\s'
+  desired_line: "install nfc /bin/false"
+
+post_fix_note: "This stops future loads only. If nfc is already loaded, unload it with 'modprobe -r nfc' or reboot, and refresh the initramfs ('update-initramfs -u' or 'dracut -f') if it is included there."
+
+examples:
+  - name: "false rule passes"
+    expect: pass
+    content: "install nfc /bin/false\n"
+  - name: "legacy true rule passes"
+    expect: pass
+    content: "# hardening\ninstall nfc /usr/bin/true\n"
+  - name: "extra whitespace and crlf passes"
+    expect: pass
+    content: "blacklist nfc\r\n  install\tnfc  /bin/false  \r\n"
+  - name: "blacklist only fails"
+    expect: fail
+    content: "blacklist nfc\n"
+  - name: "different command fails"
+    expect: fail
+    content: "install nfc /sbin/modprobe --ignore-install nfc\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "# install nfc /bin/false\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no modprobe.d files skips"
+    expect: skip
+    missing: true
+    content: ""

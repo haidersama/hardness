@@ -1,0 +1,39 @@
+id: perm-etc-hosts
+info:
+  name: "/etc/hosts permissions"
+  author: hardness
+  description: >
+    /etc/hosts overrides DNS for local lookups. A writable file lets a local
+    user redirect names such as update servers or internal services to a
+    machine they control. The fix only removes permission bits, so a
+    stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on /etc/hosts
+    (chown root:root /etc/hosts; chmod 0644 /etc/hosts).
+  references:
+    - "hosts(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/hosts"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/hosts permissions are 0644 or stricter"
+  fail_message: "/etc/hosts permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/hosts"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/hosts"

@@ -1,0 +1,63 @@
+id: audit-auditd-write-logs
+info:
+  name: "auditd writes audit records to disk (write_logs)"
+  author: hardness
+  description: >
+    With write_logs set to no, auditd still dispatches events but keeps no
+    log file, so there is nothing to investigate after an incident.
+  severity: medium
+  remediation: >
+    Set 'write_logs = yes' in /etc/audit/auditd.conf and restart auditd.
+  references:
+    - "auditd.conf(5) manual page"
+  classification:
+    cwe: ["CWE-778"]
+  tags: [audit, logging, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/audit/auditd.conf"
+  key: "write_logs"
+  desired: "yes"
+  if_unset: "pass"
+  if_missing: "skip"
+  pass_message: "auditd writes audit logs to disk"
+  fail_message: "auditd does not write audit logs to disk"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/audit/auditd.conf"
+  match_pattern: '^\s*write_logs\s*='
+  desired_line: "write_logs = yes"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/audit/auditd.conf"
+  match_pattern: '^\s*write_logs\s*='
+  desired_line: "write_logs = yes"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "write_logs = yes\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  write_logs = yes  # reviewed\r\n"
+  - name: "non-compliant value no fails"
+    expect: fail
+    content: "write_logs = no\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "write_logs = yes\nwrite_logs = no\n"
+  - name: "unset uses the compliant default"
+    expect: pass
+    content: ""
+  - name: "commented-out line uses the compliant default"
+    expect: pass
+    content: "# write_logs = yes\n"
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

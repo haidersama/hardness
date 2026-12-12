@@ -1,0 +1,40 @@
+id: perm-etc-udev-rules-d
+info:
+  name: "/etc/udev/rules.d directory permissions"
+  author: hardness
+  description: >
+    udev rules can run programs as root when a device appears. A writable
+    rules directory lets a local user run commands as root by plugging in,
+    or simulating, a device. The fix only removes permission bits, so a
+    stricter mode is never loosened.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0755 or stricter on
+    /etc/udev/rules.d (chown root:root /etc/udev/rules.d; chmod 0755
+    /etc/udev/rules.d).
+  references:
+    - "udev(7) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/udev/rules.d"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/udev/rules.d permissions are 0755 or stricter"
+  fail_message: "/etc/udev/rules.d permissions are looser than 0755 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/udev/rules.d"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/udev/rules.d"

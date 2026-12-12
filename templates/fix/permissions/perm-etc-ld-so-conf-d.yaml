@@ -1,0 +1,41 @@
+id: perm-etc-ld-so-conf-d
+info:
+  name: "/etc/ld.so.conf.d directory permissions"
+  author: hardness
+  description: >
+    Files in /etc/ld.so.conf.d add directories to the dynamic linker's
+    library search path. A writable directory lets a local user plant a
+    library path of their own, which setuid programs and root services then
+    load, giving root code execution. The fix only removes permission bits,
+    so a stricter mode is never loosened.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0755 or stricter on
+    /etc/ld.so.conf.d (chown root:root /etc/ld.so.conf.d; chmod 0755
+    /etc/ld.so.conf.d).
+  references:
+    - "ld.so(8) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/ld.so.conf.d"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/ld.so.conf.d permissions are 0755 or stricter"
+  fail_message: "/etc/ld.so.conf.d permissions are looser than 0755 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/ld.so.conf.d"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/ld.so.conf.d"

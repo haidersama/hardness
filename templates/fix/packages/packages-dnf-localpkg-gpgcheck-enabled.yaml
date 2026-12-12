@@ -1,0 +1,64 @@
+id: packages-dnf-localpkg-gpgcheck-enabled
+info:
+  name: "dnf verifies signatures of locally installed package files (localpkg_gpgcheck=1)"
+  author: hardness
+  description: >
+    localpkg_gpgcheck covers rpm files installed from disk with 'dnf install
+    ./file.rpm'. Without it, a package that was dropped into a download
+    folder installs without any signature check.
+  severity: medium
+  remediation: >
+    Set 'localpkg_gpgcheck=1' in the [main] section of /etc/dnf/dnf.conf.
+  references:
+    - "dnf.conf(5) manual page"
+  classification:
+    cwe: ["CWE-494"]
+  tags: [packages, dnf, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/dnf/dnf.conf"
+  key: "localpkg_gpgcheck"
+  desired: "1"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "dnf checks signatures of local package files"
+  fail_message: "dnf does not check signatures of local package files"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/dnf/dnf.conf"
+  match_pattern: '^\s*localpkg_gpgcheck\s*='
+  desired_line: "localpkg_gpgcheck=1"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/dnf/dnf.conf"
+  match_pattern: '^\s*localpkg_gpgcheck\s*='
+  desired_line: "localpkg_gpgcheck=1"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "localpkg_gpgcheck=1\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  localpkg_gpgcheck=1  # reviewed\r\n"
+  - name: "non-compliant value 0 fails"
+    expect: fail
+    content: "localpkg_gpgcheck=0\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "localpkg_gpgcheck=1\nlocalpkg_gpgcheck=0\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# localpkg_gpgcheck=1\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

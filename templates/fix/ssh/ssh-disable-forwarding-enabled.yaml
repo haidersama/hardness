@@ -1,0 +1,51 @@
+id: ssh-disable-forwarding-enabled
+info:
+  name: "SSH DisableForwarding enabled"
+  author: hardness
+  description: >
+    DisableForwarding is a single switch that turns off X11, agent, TCP and
+    Unix-socket forwarding and tunnels in one go. It stops a compromised or
+    malicious SSH account from being used as a pivot into the internal
+    network.
+  severity: medium
+  remediation: >
+    Set 'DisableForwarding yes' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [ssh, linux, high-risk]
+
+detect:
+  type: "ssh-directive"
+  key: "DisableForwarding"
+  desired: "yes"
+  pass_message: "SSH DisableForwarding is enabled"
+  fail_message: "SSH forwarding is not disabled globally"
+
+fix:
+  type: "ssh-directive"
+  key: "DisableForwarding"
+  desired: "yes"
+
+rollback:
+  type: "ssh-directive"
+  key: "DisableForwarding"
+  desired: "yes"
+
+post_fix_note: "This breaks ProxyJump, port forwarding and agent forwarding for everyone. Use per-user Match blocks instead if some users need them. Reload sshd and test a new login before closing your session."
+
+examples:
+  - name: "explicit yes passes"
+    expect: pass
+    content: "DisableForwarding yes\n"
+  - name: "explicit no fails"
+    expect: fail
+    content: "DisableForwarding no\n"
+  - name: "default fails"
+    expect: fail
+    content: "Port 22\n"
+  - name: "missing sshd config skips"
+    expect: skip
+    missing: true
+    content: ""

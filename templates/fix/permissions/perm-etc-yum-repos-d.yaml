@@ -1,0 +1,39 @@
+id: perm-etc-yum-repos-d
+info:
+  name: "/etc/yum.repos.d directory permissions"
+  author: hardness
+  description: >
+    Files in /etc/yum.repos.d name the repositories dnf and yum install
+    packages from. A writable directory lets a local user add a repository
+    of their own so that later updates install their packages as root. The
+    fix only removes permission bits, so a stricter mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0755 or stricter on /etc/yum.repos.d
+    (chown root:root /etc/yum.repos.d; chmod 0755 /etc/yum.repos.d).
+  references:
+    - "yum.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/yum.repos.d"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/yum.repos.d permissions are 0755 or stricter"
+  fail_message: "/etc/yum.repos.d permissions are looser than 0755 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/yum.repos.d"
+  max_mode: "0755"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/yum.repos.d"

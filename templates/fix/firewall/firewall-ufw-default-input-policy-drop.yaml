@@ -1,0 +1,72 @@
+id: firewall-ufw-default-input-policy-drop
+info:
+  name: "ufw drops incoming traffic by default (DEFAULT_INPUT_POLICY)"
+  author: hardness
+  description: >
+    A default-deny incoming policy means only the ports you explicitly open
+    are reachable. If the default is ACCEPT, every service that starts
+    listening is immediately exposed to the network.
+  severity: high
+  remediation: >
+    Set 'DEFAULT_INPUT_POLICY="DROP"' in /etc/default/ufw and run 'ufw
+    reload'.
+  references:
+    - "ufw(8) manual page"
+    - "ufw-framework(8) manual page"
+  classification:
+    cwe: ["CWE-1188"]
+  tags: [firewall, ufw, network, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/default/ufw"
+  key: "DEFAULT_INPUT_POLICY"
+  op: "in"
+  desired:
+    - "DROP"
+    - "REJECT"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "ufw denies incoming traffic by default"
+  fail_message: "ufw accepts incoming traffic by default"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/default/ufw"
+  match_pattern: '^\s*DEFAULT_INPUT_POLICY\s*='
+  desired_line: "DEFAULT_INPUT_POLICY=\"DROP\""
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/default/ufw"
+  match_pattern: '^\s*DEFAULT_INPUT_POLICY\s*='
+  desired_line: "DEFAULT_INPUT_POLICY=\"DROP\""
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "DEFAULT_INPUT_POLICY=\"DROP\"\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  DEFAULT_INPUT_POLICY=\"DROP\"  # reviewed\r\n"
+  - name: "compliant value REJECT passes"
+    expect: pass
+    content: "DEFAULT_INPUT_POLICY=\"REJECT\"\n"
+  - name: "non-compliant value ACCEPT fails"
+    expect: fail
+    content: "DEFAULT_INPUT_POLICY=\"ACCEPT\"\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "DEFAULT_INPUT_POLICY=\"DROP\"\nDEFAULT_INPUT_POLICY=\"ACCEPT\"\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# DEFAULT_INPUT_POLICY=\"DROP\"\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

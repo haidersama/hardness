@@ -1,0 +1,63 @@
+id: auth-pwquality-enforcing
+info:
+  name: "pwquality rejects weak passwords (enforcing)"
+  author: hardness
+  description: >
+    With enforcing set to 0, pwquality only prints a warning and lets the
+    user keep a weak password. Setting it to 1 makes the policy mandatory.
+  severity: medium
+  remediation: >
+    Set 'enforcing = 1' in /etc/security/pwquality.conf.
+  references:
+    - "pwquality.conf(5) manual page"
+  classification:
+    cwe: ["CWE-521"]
+  tags: [auth, passwords, pam, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/security/pwquality.conf"
+  key: "enforcing"
+  desired: "1"
+  if_unset: "pass"
+  if_missing: "skip"
+  pass_message: "pwquality enforces its password rules"
+  fail_message: "pwquality only warns about weak passwords (enforcing is 0)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/security/pwquality.conf"
+  match_pattern: '^\s*enforcing\s*='
+  desired_line: "enforcing = 1"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/security/pwquality.conf"
+  match_pattern: '^\s*enforcing\s*='
+  desired_line: "enforcing = 1"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "enforcing = 1\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  enforcing = 1  # reviewed\r\n"
+  - name: "non-compliant value 0 fails"
+    expect: fail
+    content: "enforcing = 0\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "enforcing = 1\nenforcing = 0\n"
+  - name: "unset uses the compliant default"
+    expect: pass
+    content: ""
+  - name: "commented-out line uses the compliant default"
+    expect: pass
+    content: "# enforcing = 1\n"
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

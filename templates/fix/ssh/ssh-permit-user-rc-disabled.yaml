@@ -1,0 +1,51 @@
+id: ssh-permit-user-rc-disabled
+info:
+  name: "SSH PermitUserRC disabled"
+  author: hardness
+  description: >
+    With PermitUserRC on, sshd runs ~/.ssh/rc for every login before the
+    shell starts. An attacker who can write to a user's home directory can
+    use it to run commands each time that user logs in, even for restricted
+    or forced-command accounts.
+  severity: low
+  remediation: >
+    Set 'PermitUserRC no' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [ssh, linux]
+
+detect:
+  type: "ssh-directive"
+  key: "PermitUserRC"
+  desired: "no"
+  pass_message: "SSH PermitUserRC is disabled"
+  fail_message: "SSH PermitUserRC is enabled"
+
+fix:
+  type: "ssh-directive"
+  key: "PermitUserRC"
+  desired: "no"
+
+rollback:
+  type: "ssh-directive"
+  key: "PermitUserRC"
+  desired: "no"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect. Keep an existing session open and test a new login first."
+
+examples:
+  - name: "explicit no passes"
+    expect: pass
+    content: "PermitUserRC no\n"
+  - name: "explicit yes fails"
+    expect: fail
+    content: "PermitUserRC yes\n"
+  - name: "default fails"
+    expect: fail
+    content: "Port 22\n"
+  - name: "missing sshd config skips"
+    expect: skip
+    missing: true
+    content: ""

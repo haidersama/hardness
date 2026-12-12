@@ -1,0 +1,45 @@
+id: perm-etc-ssl-private
+info:
+  name: "/etc/ssl/private directory permissions"
+  author: hardness
+  description: >
+    The private TLS keys of local services live in /etc/ssl/private. If the
+    directory is readable by everyone, any local user can steal a key and
+    impersonate the service or decrypt its recorded traffic. Owner root and
+    group root/ssl-cert are accepted so the usual distribution defaults
+    pass. The fix only removes permission bits, so a stricter mode is never
+    loosened.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0750 or stricter on /etc/ssl/private
+    (chown root:root /etc/ssl/private; chmod 0750 /etc/ssl/private).
+  references:
+    - "hier(7) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/ssl/private"
+  max_mode: "0750"
+  owner: "root"
+  group:
+    - "root"
+    - "ssl-cert"
+  if_missing: "skip"
+  pass_message: "/etc/ssl/private permissions are 0750 or stricter"
+  fail_message: "/etc/ssl/private permissions are looser than 0750 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/ssl/private"
+  max_mode: "0750"
+  owner: "root"
+  group:
+    - "root"
+    - "ssl-cert"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/ssl/private"

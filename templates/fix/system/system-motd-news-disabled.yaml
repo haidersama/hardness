@@ -1,0 +1,64 @@
+id: system-motd-news-disabled
+info:
+  name: "MOTD news fetch disabled"
+  author: hardness
+  description: >
+    Ubuntu's motd-news fetches a news message from the internet when someone
+    logs in, which sends the server's version details to an outside host and
+    runs a network request in the login path.
+  severity: low
+  remediation: >
+    Set 'ENABLED=0' in /etc/default/motd-news.
+  references:
+    - "Ubuntu documentation: motd-news"
+  classification:
+    cwe: ["CWE-200"]
+  tags: [system, systemd, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/default/motd-news"
+  key: "ENABLED"
+  desired: "0"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "MOTD news is disabled"
+  fail_message: "MOTD news is enabled (the server contacts an external host at login)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/default/motd-news"
+  match_pattern: '^\s*ENABLED\s*='
+  desired_line: "ENABLED=0"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/default/motd-news"
+  match_pattern: '^\s*ENABLED\s*='
+  desired_line: "ENABLED=0"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "ENABLED=0\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  ENABLED=0  # reviewed\r\n"
+  - name: "non-compliant value 1 fails"
+    expect: fail
+    content: "ENABLED=1\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "ENABLED=0\nENABLED=1\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# ENABLED=0\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

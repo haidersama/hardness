@@ -1,0 +1,40 @@
+id: perm-etc-security-pwquality-conf
+info:
+  name: "/etc/security/pwquality.conf permissions"
+  author: hardness
+  description: >
+    pwquality.conf sets the password-strength rules. A writable file lets a
+    local user lower the rules (for example the minimum length) before
+    changing a password. The fix only removes permission bits, so a stricter
+    mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on
+    /etc/security/pwquality.conf (chown root:root
+    /etc/security/pwquality.conf; chmod 0644 /etc/security/pwquality.conf).
+  references:
+    - "pwquality.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/security/pwquality.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/security/pwquality.conf permissions are 0644 or stricter"
+  fail_message: "/etc/security/pwquality.conf permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/security/pwquality.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/security/pwquality.conf"

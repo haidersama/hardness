@@ -1,0 +1,39 @@
+id: perm-root-home
+info:
+  name: "/root directory permissions"
+  author: hardness
+  description: >
+    /root is root's home directory and holds shell history, SSH keys and
+    credentials. If other users can enter or list it, they can read those
+    secrets or plant files that root's shell then runs. The fix only removes
+    permission bits, so a stricter mode is never loosened.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0700 or stricter on /root (chown
+    root:root /root; chmod 0700 /root).
+  references:
+    - "hier(7) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/root"
+  max_mode: "0700"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/root permissions are 0700 or stricter"
+  fail_message: "/root permissions are looser than 0700 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/root"
+  max_mode: "0700"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/root"

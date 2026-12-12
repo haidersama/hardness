@@ -1,0 +1,38 @@
+id: sysctl-legacy-tiocsti-disabled
+info:
+  name: "TIOCSTI keystroke injection into terminals disabled"
+  author: hardness
+  description: >
+    The TIOCSTI ioctl lets a process push characters into the input queue of
+    a terminal it has open. A low-privilege process can use it to type
+    commands into the shell of a more privileged user who ran 'su' or 'sudo'
+    in the same terminal. Setting legacy_tiocsti to 0 removes the ability
+    (kernel 6.2 and later).
+  severity: medium
+  remediation: >
+    Set dev.tty.legacy_tiocsti = 0 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "Linux kernel documentation: sysctl/dev (legacy_tiocsti)"
+  classification:
+    cwe: ["CWE-269"]
+  tags: [sysctl, kernel, tty, linux]
+
+detect:
+  type: "sysctl"
+  key: "dev.tty.legacy_tiocsti"
+  desired: "0"
+  if_missing: "skip"
+  pass_message: "TIOCSTI injection is disabled"
+  fail_message: "TIOCSTI keystroke injection is still allowed"
+
+fix:
+  type: "sysctl"
+  key: "dev.tty.legacy_tiocsti"
+  desired: "0"
+
+rollback:
+  type: "sysctl"
+  key: "dev.tty.legacy_tiocsti"
+  desired: "0"
+
+post_fix_note: "A few old terminal tools that rely on TIOCSTI stop working; the setting only exists on kernel 6.2 and later."

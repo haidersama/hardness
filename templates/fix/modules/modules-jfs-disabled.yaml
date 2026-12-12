@@ -1,0 +1,78 @@
+id: modules-jfs-disabled
+info:
+  name: "Kernel module jfs cannot be loaded"
+  author: hardness
+  description: >
+    jfs is IBM's JFS journaling filesystem. Servers almost never need it,
+    and the kernel loads modules on demand, so an unprivileged local user
+    can trigger an unneeded driver simply by requesting the protocol or
+    mounting an image; every extra driver is kernel attack surface. The fix
+    writes its own drop-in (/etc/modprobe.d/hardness-jfs.conf); a module
+    already blocked by an 'install jfs /bin/false' (or /bin/true) rule in
+    any modprobe.d file passes without changes. Do not apply this on a host
+    that mounts a JFS volume, including its root filesystem, because the
+    block is copied into the initramfs and the volume would no longer mount
+    at boot.
+  severity: low
+  remediation: >
+    Add 'install jfs /bin/false' (and optionally 'blacklist jfs') to a file
+    in /etc/modprobe.d/, then unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux, high-risk]
+
+detect:
+  type: "file-grep"
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+jfs\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "jfs is blocked from loading by a modprobe.d install rule"
+  fail_message: "jfs can still be loaded (no 'install jfs /bin/false' rule in modprobe.d)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-jfs.conf"
+  match_pattern: '^\s*install\s+jfs\s'
+  desired_line: "install jfs /bin/false"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-jfs.conf"
+  match_pattern: '^\s*install\s+jfs\s'
+  desired_line: "install jfs /bin/false"
+
+post_fix_note: "This stops future loads only. If jfs is already loaded, unload it with 'modprobe -r jfs' or reboot, and refresh the initramfs ('update-initramfs -u' or 'dracut -f') if it is included there. Do not apply this on a host that mounts a JFS volume, including its root filesystem, because the block is copied into the initramfs and the volume would no longer mount at boot."
+
+examples:
+  - name: "false rule passes"
+    expect: pass
+    content: "install jfs /bin/false\n"
+  - name: "legacy true rule passes"
+    expect: pass
+    content: "# hardening\ninstall jfs /usr/bin/true\n"
+  - name: "extra whitespace and crlf passes"
+    expect: pass
+    content: "blacklist jfs\r\n  install\tjfs  /bin/false  \r\n"
+  - name: "blacklist only fails"
+    expect: fail
+    content: "blacklist jfs\n"
+  - name: "different command fails"
+    expect: fail
+    content: "install jfs /sbin/modprobe --ignore-install jfs\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "# install jfs /bin/false\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no modprobe.d files skips"
+    expect: skip
+    missing: true
+    content: ""

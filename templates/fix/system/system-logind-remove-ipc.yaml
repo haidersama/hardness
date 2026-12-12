@@ -1,0 +1,65 @@
+id: system-logind-remove-ipc
+info:
+  name: "A user's IPC objects are removed at logout (RemoveIPC=yes)"
+  author: hardness
+  description: >
+    System V shared memory and semaphores left behind after a user logs out
+    can be picked up later by a different user who gets the same UID, or can
+    leak data. RemoveIPC=yes makes logind clean them up.
+  severity: low
+  remediation: >
+    Set 'RemoveIPC=yes' in /etc/systemd/logind.conf and restart
+    systemd-logind.
+  references:
+    - "logind.conf(5) manual page"
+  classification:
+    cwe: ["CWE-459"]
+  tags: [system, systemd, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/systemd/logind.conf"
+  key: "RemoveIPC"
+  desired: "yes"
+  if_unset: "pass"
+  if_missing: "skip"
+  pass_message: "IPC objects are removed when a user logs out"
+  fail_message: "IPC objects of logged-out users are kept (RemoveIPC is no)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/systemd/logind.conf"
+  match_pattern: '^\s*RemoveIPC\s*='
+  desired_line: "RemoveIPC=yes"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/systemd/logind.conf"
+  match_pattern: '^\s*RemoveIPC\s*='
+  desired_line: "RemoveIPC=yes"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "RemoveIPC=yes\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  RemoveIPC=yes  # reviewed\r\n"
+  - name: "non-compliant value no fails"
+    expect: fail
+    content: "RemoveIPC=no\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "RemoveIPC=yes\nRemoveIPC=no\n"
+  - name: "unset uses the compliant default"
+    expect: pass
+    content: ""
+  - name: "commented-out line uses the compliant default"
+    expect: pass
+    content: "# RemoveIPC=yes\n"
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

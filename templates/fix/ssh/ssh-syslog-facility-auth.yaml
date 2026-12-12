@@ -1,0 +1,63 @@
+id: ssh-syslog-facility-auth
+info:
+  name: "SSH logs to the AUTH or AUTHPRIV facility"
+  author: hardness
+  description: >
+    Sending sshd's logs to the authentication facility puts them in the
+    access-restricted auth log, where log monitoring and retention rules
+    expect to find them, rather than in a general log that is readable by
+    more people.
+  severity: low
+  remediation: >
+    Set 'SyslogFacility AUTH' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [ssh, linux]
+
+detect:
+  type: "ssh-directive"
+  key: "SyslogFacility"
+  op: "in"
+  desired:
+    - "AUTH"
+    - "AUTHPRIV"
+  pass_message: "SSH logs to the authentication facility"
+  fail_message: "SSH does not log to the authentication facility"
+
+fix:
+  type: "ssh-directive"
+  key: "SyslogFacility"
+  op: "in"
+  desired:
+    - "AUTH"
+    - "AUTHPRIV"
+  fix_value: "AUTH"
+
+rollback:
+  type: "ssh-directive"
+  key: "SyslogFacility"
+  desired:
+    - "AUTH"
+    - "AUTHPRIV"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect. Keep an existing session open and test a new login first."
+
+examples:
+  - name: "explicit AUTH passes"
+    expect: pass
+    content: "SyslogFacility AUTH\n"
+  - name: "explicit AUTHPRIV passes"
+    expect: pass
+    content: "SyslogFacility AUTHPRIV\n"
+  - name: "OpenSSH default passes"
+    expect: pass
+    content: "Port 22\n"
+  - name: "explicit DAEMON fails"
+    expect: fail
+    content: "SyslogFacility DAEMON\n"
+  - name: "missing sshd config skips"
+    expect: skip
+    missing: true
+    content: ""

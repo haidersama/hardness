@@ -1,0 +1,68 @@
+id: system-resolved-mdns-disabled
+info:
+  name: "systemd-resolved does not use multicast DNS (MulticastDNS=no)"
+  author: hardness
+  description: >
+    mDNS lets any host on the local segment answer name lookups for the
+    .local domain, and it advertises this host's services. It is useful on
+    desktops and is another spoofable lookup path on servers.
+  severity: low
+  remediation: >
+    Set 'MulticastDNS=no' in /etc/systemd/resolved.conf and restart
+    systemd-resolved.
+  references:
+    - "resolved.conf(5) manual page"
+  classification:
+    cwe: ["CWE-350"]
+  tags: [system, systemd, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/systemd/resolved.conf"
+  key: "MulticastDNS"
+  desired: "no"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "multicast DNS is disabled in systemd-resolved"
+  fail_message: "multicast DNS is enabled in systemd-resolved"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/systemd/resolved.conf"
+  match_pattern: '^\s*MulticastDNS\s*='
+  desired_line: "MulticastDNS=no"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/systemd/resolved.conf"
+  match_pattern: '^\s*MulticastDNS\s*='
+  desired_line: "MulticastDNS=no"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "MulticastDNS=no\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  MulticastDNS=no  # reviewed\r\n"
+  - name: "non-compliant value yes fails"
+    expect: fail
+    content: "MulticastDNS=yes\n"
+  - name: "non-compliant value resolve fails"
+    expect: fail
+    content: "MulticastDNS=resolve\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "MulticastDNS=no\nMulticastDNS=yes\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# MulticastDNS=no\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

@@ -1,0 +1,40 @@
+id: perm-etc-iptables-rules-v4
+info:
+  name: "/etc/iptables/rules.v4 permissions"
+  author: hardness
+  description: >
+    rules.v4 is restored as the IPv4 firewall at boot. A readable file maps
+    the exposed services; a writable one lets an intruder open the firewall
+    permanently. The fix only removes permission bits, so a stricter mode is
+    never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0640 or stricter on
+    /etc/iptables/rules.v4 (chown root:root /etc/iptables/rules.v4; chmod
+    0640 /etc/iptables/rules.v4).
+  references:
+    - "iptables-save(8) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/iptables/rules.v4"
+  max_mode: "0640"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/iptables/rules.v4 permissions are 0640 or stricter"
+  fail_message: "/etc/iptables/rules.v4 permissions are looser than 0640 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/iptables/rules.v4"
+  max_mode: "0640"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/iptables/rules.v4"

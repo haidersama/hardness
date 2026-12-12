@@ -1,0 +1,38 @@
+id: sysctl-apparmor-restrict-userns
+info:
+  name: "AppArmor restricts unprivileged user namespaces"
+  author: hardness
+  description: >
+    Ubuntu 23.10 and later can use AppArmor to stop unconfined programs from
+    creating user namespaces that gain capabilities. That blocks a common
+    step in local privilege-escalation exploits while still letting profiled
+    applications, such as browsers, work.
+  severity: medium
+  remediation: >
+    Set kernel.apparmor_restrict_unprivileged_userns = 1 in /proc/sys and
+    /etc/sysctl.d.
+  references:
+    - "Ubuntu security documentation: restricted unprivileged user namespaces"
+  classification:
+    cwe: ["CWE-269"]
+  tags: [sysctl, kernel, apparmor, linux]
+
+detect:
+  type: "sysctl"
+  key: "kernel.apparmor_restrict_unprivileged_userns"
+  desired: "1"
+  if_missing: "skip"
+  pass_message: "AppArmor restricts unprivileged user namespaces"
+  fail_message: "unprivileged user namespaces are not restricted by AppArmor"
+
+fix:
+  type: "sysctl"
+  key: "kernel.apparmor_restrict_unprivileged_userns"
+  desired: "1"
+
+rollback:
+  type: "sysctl"
+  key: "kernel.apparmor_restrict_unprivileged_userns"
+  desired: "1"
+
+post_fix_note: "Applications that create user namespaces need an AppArmor profile that allows it; test your workloads after applying."

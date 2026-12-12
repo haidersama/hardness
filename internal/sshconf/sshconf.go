@@ -42,6 +42,16 @@ var Defaults = map[string]string{
 	"gatewayports":                    "no",
 	"allowagentforwarding":            "yes",
 	"allowstreamlocalforwarding":      "yes",
+	"usepam":                          "no",
+	"printlastlog":                    "yes",
+	"x11uselocalhost":                 "yes",
+	"usedns":                          "no",
+	"gssapiauthentication":            "no",
+	"kerberosauthentication":          "no",
+	"permituserrc":                    "yes",
+	"compression":                     "yes",
+	"disableforwarding":               "no",
+	"syslogfacility":                  "auth",
 }
 
 // Occurrence is one active, global-scope line that sets a keyword.

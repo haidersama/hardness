@@ -1,0 +1,76 @@
+id: audit-rules-cron-crontab
+info:
+  name: "Audit rule watches /etc/crontab"
+  author: hardness
+  description: >
+    Without a watch on /etc/crontab, the audit trail does not record changes
+    to the system crontab. An intruder, or an administrator acting outside
+    change control, could alter this file and leave no record. The fix
+    writes its own drop-in
+    (/etc/audit/rules.d/99-hardness-cron-crontab.rules) with a
+    write-and-attribute watch tagged 'cron'.
+  severity: low
+  remediation: >
+    Add '-w /etc/crontab -p wa -k cron' to a file in /etc/audit/rules.d/ and
+    load it with 'augenrules --load'.
+  references:
+    - "audit.rules(7) manual page"
+    - "auditctl(8) manual page"
+  classification:
+    cwe: ["CWE-778"]
+  tags: [audit, logging, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/audit/rules.d/*.rules"
+  extra_paths:
+    - "/etc/audit/audit.rules"
+  pattern: '(?m)^\s*-w\s+/etc/crontab\s+(?:\S+\s+)*?-p\s+[rx]*(?:wa|aw)[rx]*\b'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "/etc/crontab is watched for writes and attribute changes"
+  fail_message: "/etc/crontab has no audit watch for writes and attribute changes"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/audit/rules.d/99-hardness-cron-crontab.rules"
+  match_pattern: '^\s*-w\s+/etc/crontab\s'
+  desired_line: "-w /etc/crontab -p wa -k cron"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/audit/rules.d/99-hardness-cron-crontab.rules"
+  match_pattern: '^\s*-w\s+/etc/crontab\s'
+  desired_line: "-w /etc/crontab -p wa -k cron"
+
+post_fix_note: "Run 'augenrules --load' (or restart auditd) to apply. If the audit configuration is locked with '-e 2', a reboot is needed."
+
+examples:
+  - name: "standard watch passes"
+    expect: pass
+    content: "-w /etc/crontab -p wa -k cron\n"
+  - name: "read and attribute flags in another order pass"
+    expect: pass
+    content: "## rules\r\n  -w   /etc/crontab\t-p rwa -k other\r\n"
+  - name: "filter key given before permissions passes"
+    expect: pass
+    content: "-w /etc/crontab -k cron -p wa\n"
+  - name: "read-only watch fails"
+    expect: fail
+    content: "-w /etc/crontab -p r -k cron\n"
+  - name: "write-only watch fails"
+    expect: fail
+    content: "-w /etc/crontab -p w -k cron\n"
+  - name: "similarly named path fails"
+    expect: fail
+    content: "-w /etc/crontabx -p wa -k cron\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "# -w /etc/crontab -p wa -k cron\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no audit rules skips"
+    expect: skip
+    missing: true
+    content: ""

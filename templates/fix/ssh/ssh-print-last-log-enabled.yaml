@@ -1,0 +1,49 @@
+id: ssh-print-last-log-enabled
+info:
+  name: "SSH PrintLastLog enabled"
+  author: hardness
+  description: >
+    Showing the date and source of the last login lets users notice a login
+    they did not make, which is often the first sign of a stolen account.
+  severity: low
+  remediation: >
+    Set 'PrintLastLog yes' in /etc/ssh/sshd_config and reload sshd.
+  references:
+    - "sshd_config(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [ssh, linux]
+
+detect:
+  type: "ssh-directive"
+  key: "PrintLastLog"
+  desired: "yes"
+  pass_message: "SSH PrintLastLog is enabled"
+  fail_message: "SSH PrintLastLog is disabled"
+
+fix:
+  type: "ssh-directive"
+  key: "PrintLastLog"
+  desired: "yes"
+
+rollback:
+  type: "ssh-directive"
+  key: "PrintLastLog"
+  desired: "yes"
+
+post_fix_note: "Run 'systemctl reload sshd' (or 'ssh' on Debian/Ubuntu) for this to take effect. Keep an existing session open and test a new login first."
+
+examples:
+  - name: "explicit yes passes"
+    expect: pass
+    content: "PrintLastLog yes\n"
+  - name: "OpenSSH default passes"
+    expect: pass
+    content: "Port 22\n"
+  - name: "explicit no fails"
+    expect: fail
+    content: "PrintLastLog no\n"
+  - name: "missing sshd config skips"
+    expect: skip
+    missing: true
+    content: ""

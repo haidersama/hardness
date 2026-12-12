@@ -1,0 +1,71 @@
+id: auth-pwquality-dcredit
+info:
+  name: "Passwords must contain a digit (dcredit)"
+  author: hardness
+  description: >
+    A negative dcredit value makes pwquality require at least that many
+    digit characters in a new password. Requiring at least one makes
+    password guessing and dictionary attacks harder.
+  severity: low
+  remediation: >
+    Set 'dcredit = -1' (or lower) in /etc/security/pwquality.conf.
+  references:
+    - "pwquality.conf(5) manual page"
+  classification:
+    cwe: ["CWE-521"]
+  tags: [auth, passwords, pam, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/security/pwquality.conf"
+  key: "dcredit"
+  op: "le"
+  desired: "-1"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "pwquality requires at least one digit"
+  fail_message: "pwquality does not require a digit"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/security/pwquality.conf"
+  match_pattern: '^\s*dcredit\s*='
+  desired_line: "dcredit = -1"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/security/pwquality.conf"
+  match_pattern: '^\s*dcredit\s*='
+  desired_line: "dcredit = -1"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "dcredit = -1\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  dcredit = -1  # reviewed\r\n"
+  - name: "compliant value -2 passes"
+    expect: pass
+    content: "dcredit = -2\n"
+  - name: "non-compliant value 0 fails"
+    expect: fail
+    content: "dcredit = 0\n"
+  - name: "non-compliant value 1 fails"
+    expect: fail
+    content: "dcredit = 1\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "dcredit = -1\ndcredit = 0\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# dcredit = -1\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

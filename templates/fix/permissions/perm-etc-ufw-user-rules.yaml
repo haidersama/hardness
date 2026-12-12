@@ -1,0 +1,40 @@
+id: perm-etc-ufw-user-rules
+info:
+  name: "/etc/ufw/user.rules permissions"
+  author: hardness
+  description: >
+    user.rules holds the firewall rules you created. A readable file shows
+    an attacker which ports are open and to whom; a writable one lets them
+    open the firewall. The fix only removes permission bits, so a stricter
+    mode is never loosened.
+  severity: medium
+  remediation: >
+    Set ownership to root:root and mode 0640 or stricter on
+    /etc/ufw/user.rules (chown root:root /etc/ufw/user.rules; chmod 0640
+    /etc/ufw/user.rules).
+  references:
+    - "ufw(8) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/ufw/user.rules"
+  max_mode: "0640"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/ufw/user.rules permissions are 0640 or stricter"
+  fail_message: "/etc/ufw/user.rules permissions are looser than 0640 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/ufw/user.rules"
+  max_mode: "0640"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/ufw/user.rules"

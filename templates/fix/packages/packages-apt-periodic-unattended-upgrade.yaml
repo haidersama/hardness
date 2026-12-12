@@ -1,0 +1,66 @@
+id: packages-apt-periodic-unattended-upgrade
+info:
+  name: "Unattended security upgrades are switched on"
+  author: hardness
+  description: >
+    Most compromises use vulnerabilities that already have a patch. Turning
+    on unattended upgrades installs security updates automatically, which
+    closes that window on servers nobody patches daily. The
+    unattended-upgrades package must be installed.
+  severity: medium
+  remediation: >
+    Install unattended-upgrades and set 'APT::Periodic::Unattended-Upgrade
+    "1";' in a file under /etc/apt/apt.conf.d/.
+  references:
+    - "apt.conf(5) manual page"
+    - "apt-secure(8) manual page"
+  classification:
+    cwe: ["CWE-1104"]
+  tags: [packages, apt, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/apt/apt.conf.d/*"
+  pattern: '(?m)^\s*APT::Periodic::Unattended-Upgrade\s+"?[1-9][0-9]*"?\s*;'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "unattended security upgrades are enabled"
+  fail_message: "unattended security upgrades are not enabled"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/apt/apt.conf.d/99-hardness-periodic-unattended-upgrade"
+  match_pattern: '^\s*APT::Periodic::Unattended-Upgrade\s'
+  desired_line: "APT::Periodic::Unattended-Upgrade \"1\";"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/apt/apt.conf.d/99-hardness-periodic-unattended-upgrade"
+  match_pattern: '^\s*APT::Periodic::Unattended-Upgrade\s'
+  desired_line: "APT::Periodic::Unattended-Upgrade \"1\";"
+
+post_fix_note: "Written to its own drop-in (/etc/apt/apt.conf.d/99-hardness-periodic-unattended-upgrade), which sorts last so it wins over earlier files."
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "APT::Periodic::Unattended-Upgrade \"1\";\n"
+  - name: "extra whitespace and crlf passes"
+    expect: pass
+    content: "// apt\r\n  APT::Periodic::Unattended-Upgrade\t\"1\" ;\r\n"
+  - name: "value 7 passes"
+    expect: pass
+    content: "APT::Periodic::Unattended-Upgrade \"7\";\n"
+  - name: "opposite value fails"
+    expect: fail
+    content: "APT::Periodic::Unattended-Upgrade \"0\";\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "// APT::Periodic::Unattended-Upgrade \"1\";\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no apt configuration skips"
+    expect: skip
+    missing: true
+    content: ""

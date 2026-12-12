@@ -1,0 +1,39 @@
+id: perm-etc-sudo-conf
+info:
+  name: "/etc/sudo.conf permissions"
+  author: hardness
+  description: >
+    sudo.conf can name the plugin libraries sudo loads. A writable file lets
+    a local user make sudo load their own code the next time anyone runs it,
+    giving root code execution. The fix only removes permission bits, so a
+    stricter mode is never loosened.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on /etc/sudo.conf
+    (chown root:root /etc/sudo.conf; chmod 0644 /etc/sudo.conf).
+  references:
+    - "sudo.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/sudo.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/sudo.conf permissions are 0644 or stricter"
+  fail_message: "/etc/sudo.conf permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/sudo.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/sudo.conf"

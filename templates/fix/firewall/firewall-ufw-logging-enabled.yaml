@@ -1,0 +1,73 @@
+id: firewall-ufw-logging-enabled
+info:
+  name: "ufw logs blocked connections (LOGLEVEL)"
+  author: hardness
+  description: >
+    With logging off, nobody sees port scans or blocked connection attempts,
+    which are the earliest sign that someone is probing the host.
+  severity: low
+  remediation: >
+    Set 'LOGLEVEL=low' (or higher) in /etc/ufw/ufw.conf and run 'ufw
+    reload'.
+  references:
+    - "ufw(8) manual page"
+    - "ufw-framework(8) manual page"
+  classification:
+    cwe: ["CWE-778"]
+  tags: [firewall, ufw, network, linux]
+
+detect:
+  type: "config-value"
+  path: "/etc/ufw/ufw.conf"
+  key: "LOGLEVEL"
+  op: "in"
+  desired:
+    - "low"
+    - "medium"
+    - "high"
+    - "full"
+  if_unset: "fail"
+  if_missing: "skip"
+  pass_message: "ufw logging is turned on"
+  fail_message: "ufw logging is off"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/ufw/ufw.conf"
+  match_pattern: '^\s*LOGLEVEL\s*='
+  desired_line: "LOGLEVEL=low"
+  create_if_missing: false
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/ufw/ufw.conf"
+  match_pattern: '^\s*LOGLEVEL\s*='
+  desired_line: "LOGLEVEL=low"
+  create_if_missing: false
+
+examples:
+  - name: "compliant value passes"
+    expect: pass
+    content: "LOGLEVEL=low\n"
+  - name: "tabs, spacing and an inline comment pass"
+    expect: pass
+    content: "# settings\r\n  LOGLEVEL=low  # reviewed\r\n"
+  - name: "compliant value medium passes"
+    expect: pass
+    content: "LOGLEVEL=medium\n"
+  - name: "non-compliant value off fails"
+    expect: fail
+    content: "LOGLEVEL=off\n"
+  - name: "conflicting duplicate definitions fail"
+    expect: fail
+    content: "LOGLEVEL=low\nLOGLEVEL=off\n"
+  - name: "commented-out line fails"
+    expect: fail
+    content: "# LOGLEVEL=low\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "missing config file skips"
+    expect: skip
+    missing: true
+    content: ""

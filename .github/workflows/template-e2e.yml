@@ -1,0 +1,53 @@
+name: Template E2E
+
+# Runs audit -> fix -> audit -> fix -> rollback -> audit for every fix template
+# in a throw-away mount + network namespace (see scripts/template-e2e.py).
+# Separate from CI so a slow or runner-specific failure never blocks unrelated work.
+
+on:
+  push:
+    paths:
+      - "templates/**"
+      - "internal/actions/**"
+      - "internal/sshconf/**"
+      - "scripts/template-e2e.py"
+      - ".github/workflows/template-e2e.yml"
+  pull_request:
+    paths:
+      - "templates/**"
+      - "internal/actions/**"
+      - "internal/sshconf/**"
+      - "scripts/template-e2e.py"
+  workflow_dispatch:
+
+jobs:
+  template-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache: true
+
+      - name: Install test prerequisites
+        run: sudo apt-get update && sudo apt-get install -y openssh-server python3-yaml
+
+      - name: Build
+        run: go build -mod=vendor -o hardness .
+
+      - name: Lint every template
+        run: ./hardness lint --strict
+
+      - name: Run the audit-fix-rollback cycle for every fix template
+        run: sudo python3 scripts/template-e2e.py --bin ./hardness --jobs 2 --report e2e-report.json
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: template-e2e-report
+          path: e2e-report.json
+          if-no-files-found: ignore

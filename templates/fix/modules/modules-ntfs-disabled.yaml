@@ -1,0 +1,76 @@
+id: modules-ntfs-disabled
+info:
+  name: "Kernel module ntfs cannot be loaded"
+  author: hardness
+  description: >
+    ntfs is the old read-only in-kernel NTFS driver (NTFS volumes are
+    normally handled by ntfs3 or ntfs-3g instead). Servers almost never need
+    it, and the kernel loads modules on demand, so an unprivileged local
+    user can trigger an unneeded driver simply by requesting the protocol or
+    mounting an image; every extra driver is kernel attack surface. The fix
+    writes its own drop-in (/etc/modprobe.d/hardness-ntfs.conf); a module
+    already blocked by an 'install ntfs /bin/false' (or /bin/true) rule in
+    any modprobe.d file passes without changes.
+  severity: low
+  remediation: >
+    Add 'install ntfs /bin/false' (and optionally 'blacklist ntfs') to a
+    file in /etc/modprobe.d/, then unload the module.
+  references:
+    - "modprobe.d(5) manual page"
+  classification:
+    cwe: ["CWE-693"]
+  tags: [modules, kernel, linux]
+
+detect:
+  type: "file-grep"
+  path: "/etc/modprobe.d/*.conf"
+  extra_paths:
+    - "/run/modprobe.d/*.conf"
+    - "/usr/lib/modprobe.d/*.conf"
+    - "/lib/modprobe.d/*.conf"
+  pattern: '(?m)^\s*install\s+ntfs\s+/(usr/)?bin/(false|true)\s*$'
+  match: "present"
+  if_missing: "skip"
+  pass_message: "ntfs is blocked from loading by a modprobe.d install rule"
+  fail_message: "ntfs can still be loaded (no 'install ntfs /bin/false' rule in modprobe.d)"
+
+fix:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-ntfs.conf"
+  match_pattern: '^\s*install\s+ntfs\s'
+  desired_line: "install ntfs /bin/false"
+
+rollback:
+  type: "file-set-line"
+  path: "/etc/modprobe.d/hardness-ntfs.conf"
+  match_pattern: '^\s*install\s+ntfs\s'
+  desired_line: "install ntfs /bin/false"
+
+post_fix_note: "This stops future loads only. If ntfs is already loaded, unload it with 'modprobe -r ntfs' or reboot, and refresh the initramfs ('update-initramfs -u' or 'dracut -f') if it is included there."
+
+examples:
+  - name: "false rule passes"
+    expect: pass
+    content: "install ntfs /bin/false\n"
+  - name: "legacy true rule passes"
+    expect: pass
+    content: "# hardening\ninstall ntfs /usr/bin/true\n"
+  - name: "extra whitespace and crlf passes"
+    expect: pass
+    content: "blacklist ntfs\r\n  install\tntfs  /bin/false  \r\n"
+  - name: "blacklist only fails"
+    expect: fail
+    content: "blacklist ntfs\n"
+  - name: "different command fails"
+    expect: fail
+    content: "install ntfs /sbin/modprobe --ignore-install ntfs\n"
+  - name: "commented rule fails"
+    expect: fail
+    content: "# install ntfs /bin/false\n"
+  - name: "empty file fails"
+    expect: fail
+    content: ""
+  - name: "no modprobe.d files skips"
+    expect: skip
+    missing: true
+    content: ""

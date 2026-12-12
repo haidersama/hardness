@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/haidersama/hardness/internal/sshconf"
 )
 
 func writeRule(t *testing.T, dir, name, content string) string {
@@ -306,5 +308,29 @@ detect:
 	_, err := LoadTemplates([]string{filepath.Join(dir, "typo-param.yaml")}, nil)
 	if err == nil || !strings.Contains(err.Error(), "desired_line") {
 		t.Fatalf("expected typo error suggesting desired_line, got %v", err)
+	}
+}
+
+// An ssh-directive template whose keyword has no recorded OpenSSH default
+// reports ERROR ("unknown keyword") on every host where the key is unset, so
+// every built-in ssh-directive keyword must be in sshconf.Defaults.
+func TestLoad_BuiltinSSHDirectiveKeysHaveDefaults(t *testing.T) {
+	set, err := Load(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	for _, r := range set.All() {
+		if r.Detect.Type != "ssh-directive" {
+			continue
+		}
+		key, _ := r.Detect.Params["key"].(string)
+		if _, ok := sshconf.Defaults[strings.ToLower(key)]; !ok {
+			t.Errorf("%s: ssh keyword %q has no entry in sshconf.Defaults", r.ID, key)
+		}
+		checked++
+	}
+	if checked == 0 {
+		t.Fatal("expected built-in ssh-directive templates")
 	}
 }

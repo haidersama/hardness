@@ -1,0 +1,35 @@
+id: sysctl-bootp-relay-disabled
+info:
+  name: "BOOTP relaying of packets disabled"
+  author: hardness
+  description: >
+    bootp_relay would accept packets with source address 0.0.0.0 for a BOOTP
+    relay. The feature is not implemented in current kernels, but pinning it
+    to 0 keeps the host from ever being set up as an unintended relay.
+  severity: low
+  remediation: >
+    Set net.ipv4.conf.all.bootp_relay = 0 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "Linux kernel documentation: networking/ip-sysctl (bootp_relay)"
+    - "Lynis default profile (KRNL-6000)"
+  classification:
+    cwe: ["CWE-923"]
+  tags: [sysctl, network, linux]
+
+detect:
+  type: "sysctl"
+  key: "net.ipv4.conf.all.bootp_relay"
+  desired: "0"
+  if_missing: "skip"
+  pass_message: "BOOTP relaying is disabled"
+  fail_message: "BOOTP relaying is enabled"
+
+fix:
+  type: "sysctl"
+  key: "net.ipv4.conf.all.bootp_relay"
+  desired: "0"
+
+rollback:
+  type: "sysctl"
+  key: "net.ipv4.conf.all.bootp_relay"
+  desired: "0"

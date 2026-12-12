@@ -1,0 +1,40 @@
+id: perm-etc-security-limits-conf
+info:
+  name: "/etc/security/limits.conf permissions"
+  author: hardness
+  description: >
+    limits.conf sets per-user resource limits, including the core-dump and
+    process limits. A writable file lets a local user lift the limits that
+    contain a fork bomb or core-file leak. The fix only removes permission
+    bits, so a stricter mode is never loosened.
+  severity: low
+  remediation: >
+    Set ownership to root:root and mode 0644 or stricter on
+    /etc/security/limits.conf (chown root:root /etc/security/limits.conf;
+    chmod 0644 /etc/security/limits.conf).
+  references:
+    - "limits.conf(5) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/security/limits.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/security/limits.conf permissions are 0644 or stricter"
+  fail_message: "/etc/security/limits.conf permissions are looser than 0644 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/security/limits.conf"
+  max_mode: "0644"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/security/limits.conf"

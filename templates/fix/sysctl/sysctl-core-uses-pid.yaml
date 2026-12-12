@@ -1,0 +1,35 @@
+id: sysctl-core-uses-pid
+info:
+  name: "Core dump file names include the PID"
+  author: hardness
+  description: >
+    With core_uses_pid enabled, a crash writes core.<pid> instead of a fixed
+    name 'core'. A fixed name lets one crash overwrite the dump of another
+    process, and a predictable name is easier for a local user to pre-create
+    or replace when core files are written into a shared directory.
+  severity: low
+  remediation: >
+    Set kernel.core_uses_pid = 1 in /proc/sys and /etc/sysctl.d.
+  references:
+    - "Linux kernel documentation: sysctl/kernel (core_uses_pid)"
+  classification:
+    cwe: ["CWE-377"]
+  tags: [sysctl, kernel, linux]
+
+detect:
+  type: "sysctl"
+  key: "kernel.core_uses_pid"
+  desired: "1"
+  if_missing: "skip"
+  pass_message: "core dump file names include the PID"
+  fail_message: "core dump file names do not include the PID"
+
+fix:
+  type: "sysctl"
+  key: "kernel.core_uses_pid"
+  desired: "1"
+
+rollback:
+  type: "sysctl"
+  key: "kernel.core_uses_pid"
+  desired: "1"

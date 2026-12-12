@@ -1,0 +1,41 @@
+id: perm-etc-ssh-host-key-dsa
+info:
+  name: "/etc/ssh/ssh_host_dsa_key permissions"
+  author: hardness
+  description: >
+    The DSA host private key proves the server's identity to SSH clients. If
+    another user can read it, they can impersonate the server in a
+    man-in-the-middle attack. (DSA keys are obsolete; remove the key if no
+    client needs it.) The fix only removes permission bits, so a stricter
+    mode is never loosened.
+  severity: high
+  remediation: >
+    Set ownership to root:root and mode 0600 or stricter on
+    /etc/ssh/ssh_host_dsa_key (chown root:root /etc/ssh/ssh_host_dsa_key;
+    chmod 0600 /etc/ssh/ssh_host_dsa_key).
+  references:
+    - "sshd(8) manual page"
+  classification:
+    cwe: ["CWE-732"]
+  tags: [permissions, linux]
+
+detect:
+  type: "file-permission"
+  path: "/etc/ssh/ssh_host_dsa_key"
+  max_mode: "0600"
+  owner: "root"
+  group: "root"
+  if_missing: "skip"
+  pass_message: "/etc/ssh/ssh_host_dsa_key permissions are 0600 or stricter"
+  fail_message: "/etc/ssh/ssh_host_dsa_key permissions are looser than 0600 or wrong owner/group"
+
+fix:
+  type: "file-permission"
+  path: "/etc/ssh/ssh_host_dsa_key"
+  max_mode: "0600"
+  owner: "root"
+  group: "root"
+
+rollback:
+  type: "file-permission"
+  path: "/etc/ssh/ssh_host_dsa_key"
