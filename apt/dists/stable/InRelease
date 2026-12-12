@@ -1,0 +1,47 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: amd64 arm64
+Codename: stable
+Components: main
+Date: Sat, 12 Dec 2026 15:46:18 +0000
+Description: hardness Linux hardening tool
+Label: hardness
+Origin: hardness
+Suite: stable
+MD5Sum:
+ 8f84f88f02b8ae548c6020ffa0cbb6c8              933 main/binary-amd64/Packages
+ bab387673cdc3d3604e7c60460738969              607 main/binary-amd64/Packages.gz
+ f4ce1819b54a2b9bc944841458573756              933 main/binary-arm64/Packages
+ c187052225f803f6b583106a957568c6              607 main/binary-arm64/Packages.gz
+SHA1:
+ 02fa8e3dcabcf8349a299c4577c43e79f8d20635              933 main/binary-amd64/Packages
+ ad294a10671daaf572440f8f5738b3bdab2a4776              607 main/binary-amd64/Packages.gz
+ 2537f839a979d43386daa63ac1bea2d49708d618              933 main/binary-arm64/Packages
+ b3e14138290c92442faa3abf8543127dcdde4a01              607 main/binary-arm64/Packages.gz
+SHA256:
+ 24760c555295e8e44667d98c00b3ecc92337566db03b7f87af17be8fc976364c              933 main/binary-amd64/Packages
+ c649ed00298e98cc3f3605c597ced4e185fe611d4922573dde993d9c07c8b382              607 main/binary-amd64/Packages.gz
+ 8e9f91ed589e72488732e33c683d0c0e0ac79265db13a8536f7e2f60954f1c58              933 main/binary-arm64/Packages
+ 32a3891a886092b417976cf2f5f25134c9c7556e8c9a743300903ce4b0aeaeeb              607 main/binary-arm64/Packages.gz
+SHA512:
+ 97da3680e0f8a6415a42deb7088a7031644e0c91d226187b34e738252f730d4ff35e2ba473e38f7f6eb086a59276a77079c948893463a238b5c5a26123112be8              933 main/binary-amd64/Packages
+ c8a2bed3c63309b7a5480139f5691bb719c368b1fe7f1541d888f6e652df659eff2c8d4b54eda43678d244a9786307110b7d46d43cc99c63e52e457c236dfa69              607 main/binary-amd64/Packages.gz
+ 6373db2e65a3b5c2f01e08a41a6925172a034d2f7674a7ddff551fb9a13e96cc1df3e4e09def68b3f5eccae5abf519bb2f2e7884d12995c6c8fa37f8b074411c              933 main/binary-arm64/Packages
+ 7fb93bd243bc9c3ce55348fd99560dfc9521e22a1a3eb1be70057af86c932b77aae16b6d6ae60a232bd63f599b1eb814a4407b3912a320c60d2db73074d5714f              607 main/binary-arm64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCgAdFiEEwXnXWEvHcsZbrad4n+TlYYGXQ+gFAmsdbEoACgkQn+TlYYGX
+Q+gGaxAAhHQiVG0iZphac9oUhh2D6XSfBUNpZYVOO7AXPaKhQibR86phMPDbLQf/
+7L5q6g/+vNGa+0Ee0Ok7im7TuuAAj+nZTSKGUKDnHzExFtGVG8BOTC1k6vxSa/sW
+G9dQs5sTkKuMs29g5tIfPnAA2/A9m/79tO9cr6plG7gn04xCbrBh614Y76lIfsfQ
+NSKbyA7jPCS3AARjrmpd+X2fKv2o8TGUjJkzxw5cJzzE2OwvSImXGFogeewmUN4G
+OQdZjk0aI1g3yxaxmj4ER2PSpg4eVfUjXrCBTpHYR6cPtGPYOvps87/EnHjzbBF3
+W3b5az1C2CZgVI6hUB46VgpBLseatJ5FvcKQS9Lm6VkHmtGSkFm5ycrPCCYgo7Un
+fJrxBVIn+wvQ3U++SGDrzFZx3ZnyDE+DjIdkEdbFJYVJO0ynT7hvtb0Enle53Tvy
+kv7YJa1q3C056cNEKymSK84V6UFY1EWJaRAvdro28f+V1vrSRbWUf+ejL+WYC4E/
+ui315q8uXGsNGWzCCVlcGHzinD4100AK8yvSqv5mBtpttqexkd1fa87gzo481xvF
+IxkUq6F1dCh5UpG9f3xyFEeFR4DwSPtHGBb59GGHYltXKauQHQRxlHku6lf7kMZq
+WMnYQIi8Mbc6Y6zbQSRFAk1y7/nf8lCc1h1i73CYjwJy8uEGfVU=
+=f6bA
+-----END PGP SIGNATURE-----

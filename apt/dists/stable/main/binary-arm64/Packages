@@ -1,0 +1,20 @@
+Package: hardness
+Architecture: arm64
+Version: 0.1.0~beta.5-1
+Priority: optional
+Section: admin
+Maintainer: haidersama <haidersama@users.noreply.github.com>
+Bugs: https://github.com/haidersama/hardness/issues
+Installed-Size: 7944
+Filename: pool/main/h/hardness/hardness_0.1.0-beta.5_linux_arm64.deb
+Size: 3154930
+MD5sum: 0530f9312047a9be88ee9afa0f9042e4
+SHA1: cf11ba7630ede296db92791cdb187b785a4f92c9
+SHA256: f284f29e6b5816c281e1b04e81ca6db4cac23a9120e46040760c909afca07df0
+SHA512: c790636bfc35d68eab6deb135c8ee11b77197a38d8d981c9ea87cd4d18bcddfd9c31eb3cf147189736abb70188dd190d07f358d08008a5a765537ee10c64623c
+Homepage: https://github.com/haidersama/hardness
+Description: Audit, fix and roll back Linux server hardening settings.
+ hardness checks SSH, accounts and passwords, file permissions, kernel
+ settings and modules against readable YAML templates, can fix what is
+ weak, and backs up every change so it can be rolled back.
+
