@@ -292,7 +292,7 @@ GitHub Actions ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs `g
 ## Known Limitations
 
 * **Linux targets only** (`/proc/sys`, POSIX permissions, `sshd_config`). Unit tests and builds also run cleanly on Windows via build tags for local development.
-* **Fixes do not create missing directories.** A `file-set-line` fix that writes a new drop-in (kernel-module blocklists, audit rules, apt settings) needs its directory (for example `/etc/modprobe.d`) to exist. If it does not, the fix reports an error and changes nothing.
+* **A fix creates at most one missing directory.** A `file-set-line` fix that writes a new drop-in (kernel-module blocklists, audit rules, apt settings) creates its directory (for example `/etc/modprobe.d`, mode 0755) if only that one directory is missing, and rollback removes it again if it is still empty. If more than that is missing, the fix reports an error and changes nothing.
 * **Symlinked paths are refused by permission checks.** `file-permission` templates report an error for a path that is a symlink, so templates avoid paths that are symlinks on common distributions (for example `/etc/rc.local` and `/etc/init.d` on RHEL-family systems).
 * **No automatic service reloads.** SSH templates print a `post_fix_note` reminding you to reload `sshd`/`ssh` manually after verifying key access in a second terminal.
 * **No cryptographic template signing yet.** Always audit third-party templates and run `hardness lint --strict -t <dir>` before executing them.
