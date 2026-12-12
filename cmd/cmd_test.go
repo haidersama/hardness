@@ -142,7 +142,7 @@ detect:
   pattern: 'expected'
 `), 0644)
 
-	for _, flag := range []string{"--json", "-jsonl"} {
+	for _, flag := range []string{"--json", "-jsonl", "--sarif"} {
 		err := Audit([]string{"-t", failTmpl, flag})
 		var exitErr ExitError
 		if !errors.As(err, &exitErr) || exitErr.Code != 1 {
@@ -162,8 +162,19 @@ detect:
   pattern: 'expected'
   if_missing: skip
 `), 0644)
-	if err := Audit([]string{"-t", skipTmpl, "--json"}); err != nil {
-		t.Fatalf("Audit --json with SKIP only should exit 0, got %v", err)
+	for _, flag := range []string{"--json", "--sarif"} {
+		if err := Audit([]string{"-t", skipTmpl, flag}); err != nil {
+			t.Fatalf("Audit %s with SKIP only should exit 0, got %v", flag, err)
+		}
+	}
+}
+
+func TestAudit_SARIFCannotCombineWithJSON(t *testing.T) {
+	for _, other := range []string{"--json", "--jsonl"} {
+		err := Audit([]string{"--sarif", other})
+		if err == nil || !strings.Contains(err.Error(), "--sarif cannot be combined") {
+			t.Fatalf("--sarif %s: expected combination error, got %v", other, err)
+		}
 	}
 }
 

@@ -16,7 +16,7 @@ Shipped together with separately versioned templates and `hardness update-templa
 
 ### 2. Audit & Reporting Enhancements
 - ✅ `--html FILE` self-contained HTML report for `audit` (see [REFERENCE.md](REFERENCE.md#html-report-audit---html)).
-- `--sarif` output for native GitHub Code Scanning / Security tab integration.
+- ✅ `--sarif` SARIF 2.1.0 output for `audit` (see [REFERENCE.md](REFERENCE.md#sarif-output-audit---sarif)).
 - `hardness history` subcommand to inspect saved fix runs under `/var/lib/hardness/runs/` before rolling back.
 
 ### 3. Template & Action Expansion (`v0.2.0+`)

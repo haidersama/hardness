@@ -31,7 +31,7 @@ func writeHTMLReport(path string, results []engine.AuditResult) error {
 	tmpName := tmp.Name()
 	defer os.Remove(tmpName) // no-op after a successful rename
 
-	if err := report.PrintAuditHTML(tmp, results, htmlReportMeta()); err != nil {
+	if err := report.PrintAuditHTML(tmp, results, reportMeta()); err != nil {
 		tmp.Close()
 		return err
 	}
@@ -44,7 +44,7 @@ func writeHTMLReport(path string, results []engine.AuditResult) error {
 	return nil
 }
 
-func htmlReportMeta() report.HTMLMeta {
+func reportMeta() report.HTMLMeta {
 	host, _ := os.Hostname()
 	return report.HTMLMeta{
 		ToolVersion:      toolVersion,
@@ -84,6 +84,7 @@ func Audit(args []string) error {
 
 	jsonFlag := fs.Bool("json", false, "output machine-readable JSON array instead of a table")
 	jsonlFlag := fs.Bool("jsonl", false, "output one JSON object per line (Nuclei-style)")
+	sarifFlag := fs.Bool("sarif", false, "output a SARIF 2.1.0 log (failing checks only) for code-scanning and CI tools")
 	silentFlag := fs.Bool("silent", false, "only print failing/errored checks and omit the summary")
 	verboseFlag := fs.Bool("verbose", false, "print technical detail lines under each check")
 	htmlFlag := fs.String("html", "", "also write a self-contained HTML report to `file` (full results, regardless of --silent)")
@@ -105,14 +106,18 @@ templates/fix) and reports pass/fail/skip. Never modifies the system.`)
 	if err := rejectExtraArgs(fs); err != nil {
 		return err
 	}
+	if *sarifFlag && (*jsonFlag || *jsonlFlag) {
+		return fmt.Errorf("--sarif cannot be combined with --json or --jsonl")
+	}
+	machine := *jsonFlag || *jsonlFlag || *sarifFlag
 
 	filtered, err := tf.loadAndFilter()
 	if err != nil {
 		return err
 	}
 
-	banner.PrintInteractive(os.Stdout, report.UseColor(noColor), *silentFlag || *noBannerFlag || *jsonFlag || *jsonlFlag)
-	if !*silentFlag && !*jsonFlag && !*jsonlFlag {
+	banner.PrintInteractive(os.Stdout, report.UseColor(noColor), *silentFlag || *noBannerFlag || machine)
+	if !*silentFlag && !machine {
 		printVersionStatus(os.Stderr, stderrColor(noColor), *noUpdateCheck)
 	}
 
@@ -137,6 +142,15 @@ templates/fix) and reports pass/fail/skip. Never modifies the system.`)
 		}
 	}
 
+	if *sarifFlag {
+		if err := report.PrintAuditSARIF(os.Stdout, results, reportMeta()); err != nil {
+			return err
+		}
+		if fail > 0 || errs > 0 {
+			return ExitError{Code: 1}
+		}
+		return nil
+	}
 	if *jsonlFlag {
 		if err := report.PrintAuditJSONL(os.Stdout, results, *silentFlag); err != nil {
 			return err
