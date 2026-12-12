@@ -131,6 +131,7 @@ hardness audit --standard cis-ubuntu-24.04   # only checks mapped to that CIS be
 hardness audit --policy policy.yaml   # accepted exceptions (waivers) with reason and expiry
 hardness fix --id ssh-root-login-disabled   # fix one specific check
 hardness list                         # list all checks
+sudo hardness bug-report              # write a bug report file to review and share
 ```
 
 `hardness audit` exits with code `1` when anything fails, so you can use it in CI or cron to catch problems.
@@ -154,6 +155,20 @@ hardness version                   # show both versions
 ```
 
 Downloads are verified (SHA-256) and every check is validated before it is used. The version check takes at most 1.5 seconds, is cached for a day, and stays quiet when the server is offline. Turn it off with `--no-update-check` or `HARDNESS_NO_UPDATE_CHECK=1`.
+
+---
+
+## Reporting a problem
+
+If a fix fails, is rolled back, or a check can't run, hardness suggests a bug report. Run:
+
+```bash
+sudo hardness bug-report
+```
+
+It writes a Markdown file in the current directory with the hardness and template versions, your OS, what went wrong in the last fix run, and which checks can't run on this machine. Host names, IP addresses, user names, home directories and e-mail addresses are removed, and it contains no audit results. **Nothing is sent.** Open the file, check it, and attach it to a [new issue](https://github.com/haidersama/hardness/issues/new?template=bug_report.yml).
+
+hardness has no telemetry: it never sends your results anywhere. The only network request it makes is the version check described above.
 
 ---
 

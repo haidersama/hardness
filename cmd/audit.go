@@ -189,6 +189,9 @@ WAIVED and do not make the run fail.`)
 	_, fail, _, errs = report.PrintAuditHuman(os.Stdout, results, report.UseColor(noColor), *silentFlag, *verboseFlag)
 	if !*silentFlag {
 		report.PrintStandardsHuman(os.Stdout, report.SummarizeStandards(results, tf.standardKeys()), report.UseColor(noColor))
+		if errs > 0 {
+			suggestBugReport(os.Stderr, fmt.Sprintf("%d check(s) could not run.", errs))
+		}
 	}
 	if fail > 0 || errs > 0 {
 		// Non-zero exit on any failing/errored check — skipped checks do NOT fail CI.

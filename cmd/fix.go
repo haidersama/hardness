@@ -11,10 +11,12 @@ import (
 	"github.com/haidersama/hardness/internal/actions"
 	"github.com/haidersama/hardness/internal/backup"
 	"github.com/haidersama/hardness/internal/banner"
+	"github.com/haidersama/hardness/internal/bugreport"
 	"github.com/haidersama/hardness/internal/engine"
 	"github.com/haidersama/hardness/internal/paths"
 	"github.com/haidersama/hardness/internal/report"
 	"github.com/haidersama/hardness/internal/rules"
+	"github.com/haidersama/hardness/internal/tmplstore"
 )
 
 func Fix(args []string) error {
@@ -81,6 +83,11 @@ Audit-only and not-applicable (SKIP) templates are skipped automatically.`)
 	var manifest *backup.Manifest
 	reader := bufio.NewReader(os.Stdin)
 	appliedCount, skippedCount, failedCount := 0, 0, 0
+	// problems feeds `hardness bug-report`; see recordFixProblems.
+	var problems []bugreport.Problem
+	problem := func(id, stage, msg string) {
+		problems = append(problems, bugreport.Problem{TemplateID: id, Stage: stage, Message: msg})
+	}
 
 	for _, r := range candidates {
 		if !engine.Fixable(r.Rule) {
@@ -106,6 +113,7 @@ Audit-only and not-applicable (SKIP) templates are skipped automatically.`)
 			continue
 		case actions.StatusError:
 			fmt.Printf("ERROR   %-38s %s (skipped: cannot safely fix what can't be checked)\n", r.ID, det.Message)
+			problems = append(problems, bugreport.Problem{TemplateID: r.ID, Stage: bugreport.StageCheck, Message: det.Message, Detail: det.Detail})
 			failedCount++
 			continue
 		}
@@ -145,6 +153,7 @@ Audit-only and not-applicable (SKIP) templates are skipped automatically.`)
 		res, err := engine.Fix(r.Rule, *dryRunFlag)
 		if err != nil {
 			fmt.Printf("ERROR   %-38s %v\n", r.ID, err)
+			problem(r.ID, bugreport.StageFix, err.Error())
 			failedCount++
 			continue
 		}
@@ -162,6 +171,7 @@ Audit-only and not-applicable (SKIP) templates are skipped automatically.`)
 				continue
 			}
 			fmt.Printf("ERROR   %-38s %s\n", r.ID, res.Message)
+			problem(r.ID, bugreport.StageFix, res.Message)
 			failedCount++
 			continue
 		}
@@ -190,9 +200,11 @@ Audit-only and not-applicable (SKIP) templates are skipped automatically.`)
 		if err := manifest.Add(entry); err != nil {
 			recorded = false
 			fmt.Fprintf(os.Stderr, "WARNING: fix for %s applied but FAILED TO RECORD in manifest: %v\n", r.ID, err)
+			problem(r.ID, bugreport.StageRecord, err.Error())
 		}
 
-		if verifyAndRevertIfNeeded(r.Rule, res.Backup, manifest, recorded) {
+		if p := verifyAndRevertIfNeeded(r.Rule, res.Backup, manifest, recorded); p != nil {
+			problems = append(problems, *p)
 			failedCount++
 			continue
 		}
@@ -207,27 +219,55 @@ Audit-only and not-applicable (SKIP) templates are skipped automatically.`)
 	if !*silentFlag {
 		fmt.Printf("\n%d fixed, %d skipped, %d failed (of %d candidates)\n", appliedCount, skippedCount, failedCount, len(candidates))
 	}
+	if len(problems) > 0 {
+		if !*dryRunFlag {
+			recordFixProblems(dataDir, args, problems)
+		}
+		if !*silentFlag {
+			suggestBugReport(os.Stderr, fmt.Sprintf("%d template(s) had problems.", len(problems)))
+		}
+	}
 	if failedCount > 0 {
 		return ExitError{Code: 1}
 	}
 	return nil
 }
 
+// recordFixProblems saves this run's problems so `hardness bug-report` can
+// include them. Dry runs don't call it: they must not create the data
+// directory, and bug-report re-runs the checks anyway. A failure to save is
+// only a warning; the fix run itself already finished.
+func recordFixProblems(dataDir string, args []string, problems []bugreport.Problem) {
+	err := bugreport.SaveLastFix(dataDir, bugreport.FixRun{
+		Time:             time.Now().UTC(),
+		Args:             args,
+		ToolVersion:      toolVersion,
+		TemplatesVersion: tmplstore.Active().Version,
+		Problems:         problems,
+	})
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "WARNING: could not save this run's problems for 'hardness bug-report': %v\n", err)
+	}
+}
+
 // verifyAndRevertIfNeeded re-runs Detect after applying a fix; if the
 // system still does not report StatusPass, it immediately rolls back the
-// fix and marks the manifest entry as reverted. Returns true if reverted/failed.
-func verifyAndRevertIfNeeded(r rules.Rule, b *actions.Backup, manifest *backup.Manifest, recorded bool) bool {
+// fix and marks the manifest entry as reverted. It returns nil when the fix
+// verified, and otherwise the problem (for `hardness bug-report`).
+func verifyAndRevertIfNeeded(r rules.Rule, b *actions.Backup, manifest *backup.Manifest, recorded bool) *bugreport.Problem {
 	postDet := engine.Detect(r)
 	if postDet.Status == actions.StatusPass {
-		return false
+		return nil
 	}
 	if b == nil {
 		fmt.Printf("ERROR   %-38s post-fix verification failed (%s) and no backup available\n", r.ID, postDet.Message)
-		return true
+		return &bugreport.Problem{TemplateID: r.ID, Stage: bugreport.StageRollback,
+			Message: "post-fix verification failed (" + postDet.Message + ") and no backup was available"}
 	}
 	if err := engine.Rollback(r, *b, false); err != nil {
 		fmt.Printf("ERROR   %-38s post-fix verification failed (%s) AND auto-rollback failed: %v\n", r.ID, postDet.Message, err)
-		return true
+		return &bugreport.Problem{TemplateID: r.ID, Stage: bugreport.StageRollback,
+			Message: "post-fix verification failed (" + postDet.Message + ") and auto-rollback failed: " + err.Error()}
 	}
 	if recorded && manifest != nil {
 		if err := manifest.MarkLastReverted(); err != nil {
@@ -235,5 +275,6 @@ func verifyAndRevertIfNeeded(r rules.Rule, b *actions.Backup, manifest *backup.M
 		}
 	}
 	fmt.Printf("REVERTED %-37s verification failed (%s)\n", r.ID, postDet.Message)
-	return true
+	return &bugreport.Problem{TemplateID: r.ID, Stage: bugreport.StageVerify,
+		Message: "the check still failed after the fix, so it was rolled back: " + postDet.Message, Detail: postDet.Detail}
 }

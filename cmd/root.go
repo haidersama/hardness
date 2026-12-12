@@ -27,6 +27,7 @@ COMMANDS:
   banner            Preview hardness's logo / forge animation
   update-templates  Download and install the newest official templates
   version           Print the hardness and template versions and check for updates
+  bug-report        Write a report to review and attach to a GitHub issue (sends nothing)
   help              Show this help
 
 Run 'hardness <command> -h' for flags specific to that command.
@@ -43,6 +44,7 @@ EXAMPLES:
   hardness lint --strict                            # strict check + run template examples
   hardness lint -t ./my-templates                   # lint custom templates before use
   sudo hardness update-templates                    # install the newest official templates
+  sudo hardness bug-report                          # write a bug report file to review and share
 `
 
 func PrintUsage(w io.Writer) {

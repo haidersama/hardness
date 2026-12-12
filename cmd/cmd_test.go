@@ -277,7 +277,7 @@ func TestPostFixVerification_AutoRevertsAndRollbackSkipsReverted(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if reverted := verifyAndRevertIfNeeded(r, res.Backup, m, true); !reverted {
+	if p := verifyAndRevertIfNeeded(r, res.Backup, m, true); p == nil {
 		t.Fatal("expected verifyAndRevertIfNeeded to trigger rollback when post-fix detect fails")
 	}
 
