@@ -61,7 +61,9 @@ jobs:
           cd dist
           sha256sum "${ARCHIVE}" > checksums.txt
           sha256sum -c checksums.txt
-          tar -tzf "${ARCHIVE}" | head -20
+          # Not `| head`: it exits after 20 lines, tar then fails to write the
+          # rest, and pipefail fails the step. sed reads the whole listing.
+          tar -tzf "${ARCHIVE}" | sed -n '1,20p'
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
